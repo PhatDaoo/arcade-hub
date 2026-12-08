@@ -13,11 +13,11 @@
     <!-- FLOATING TOP-LEFT LOBBY (PeerJS + QR Code like Gun Mayhem) -->
     <div id="lobby">
         <div id="lobby-header">
-            <span id="lobby-title">🎮 Phone Controllers</span>
-            <button id="toggle-lobby-btn" type="button">➖ Minimize</button>
+            <span id="lobby-title">Phone Controllers</span>
+            <button id="toggle-lobby-btn" type="button">Hide</button>
         </div>
         <div id="lobby-minimized">
-            <span id="mini-lobby-status">⏳ No phone controller</span>
+            <span id="mini-lobby-status">No phone controller</span>
         </div>
         <div id="lobby-expanded">
             <div class="lobby-body-row">
@@ -26,7 +26,7 @@
                     <div id="lobby-slot-2" class="lobby-slot-row"><div class="lobby-dot"></div> Player 2 (WASD + Q/Space)</div>
                     <div id="lobby-slot-3" class="lobby-slot-row"><div class="lobby-dot"></div> Player 3 (IJKL + P/U)</div>
                     <div id="lobby-slot-4" class="lobby-slot-row"><div class="lobby-dot"></div> Player 4 (Numpad 8546 + 0)</div>
-                    <div id="lobby-note">⏳ Starting WebRTC Host...</div>
+                    <div id="lobby-note">Starting WebRTC Host...</div>
                 </div>
                 <div id="qr-container" style="display: none;">
                     <div id="qr-text">SCAN TO PLAY</div>
@@ -59,7 +59,7 @@
                             <option value="large">Large (4 Players)</option>
                         </select>
                     </label>
-                    <button id="btn-open-ai-lab" class="hud-btn ai-lab-btn" type="button">🧠 AI Training Lab</button>
+                    <button id="btn-open-ai-lab" class="hud-btn ai-lab-btn" type="button">AI Training Lab</button>
                 </div>
             </div>
 
@@ -84,10 +84,10 @@
         <header id="game-top-bar">
             <div id="round-status-text">ROUND 1</div>
             <div class="top-bar-actions">
-                <button id="btn-toggle-sensors" class="hud-btn" type="button">👁 AI Sensors: OFF</button>
-                <button id="btn-skip-map" class="hud-btn" type="button">🔄 New Map (R)</button>
-                <button id="btn-mute" class="hud-btn" type="button">🔊 Sound: ON</button>
-                <button id="btn-back-setup" class="hud-btn danger" type="button">⬅ Player Setup (ESC)</button>
+                <button id="btn-toggle-sensors" class="hud-btn" type="button">AI Sensors: OFF</button>
+                <button id="btn-skip-map" class="hud-btn" type="button">New Map (R)</button>
+                <button id="btn-mute" class="hud-btn" type="button">Sound: ON</button>
+                <button id="btn-back-setup" class="hud-btn danger" type="button">Player Setup (ESC)</button>
             </div>
         </header>
 
@@ -101,8 +101,8 @@
                     <h2 id="victory-title" class="victory-title">PLAYER 1 WINS!</h2>
                     <div id="victory-sub" class="victory-sub">Reached 10 points to win the match!</div>
                     <div class="victory-actions">
-                        <button id="btn-rematch" class="hud-btn" type="button" style="background:#4caf50;padding:10px 20px;font-size:16px;">▶ Play Again</button>
-                        <button id="btn-victory-setup" class="hud-btn" type="button" style="padding:10px 20px;font-size:16px;">⚙ Player Setup</button>
+                        <button id="btn-rematch" class="hud-btn" type="button" style="background:#22c55e;color:#052e16;padding:10px 20px;font-size:15px;">Play Again</button>
+                        <button id="btn-victory-setup" class="hud-btn" type="button" style="padding:10px 20px;font-size:15px;">Player Setup</button>
                     </div>
                 </div>
             </div>
@@ -114,9 +114,9 @@
     <!-- SCREEN 3: NEURAL TANK AI TRAINING LAB -->
     <section id="training-screen" class="screen">
         <header id="lab-top-bar">
-            <div class="lab-brand">🧠 NEURAL TANK AI LAB <span class="lab-sub-tag">(MLP 20→16→10→3 • Client-Side ML)</span></div>
+            <div class="lab-brand">NEURAL TANK AI LAB <span class="lab-sub-tag">(MLP 20→16→10→3 • Client-Side ML)</span></div>
             <div id="lab-header-summary">GEN 0 | BEST: 0 | AVG: 0</div>
-            <button id="btn-exit-ai-lab" class="hud-btn danger" type="button">⬅ Back to Setup (ESC)</button>
+            <button id="btn-exit-ai-lab" class="hud-btn danger" type="button">Back to Setup (ESC)</button>
         </header>
 
         <div class="lab-body">
@@ -125,53 +125,53 @@
                     <canvas id="training-canvas" width="960" height="600"></canvas>
                 </div>
                 <div class="lab-controls-bar">
-                    <button id="btn-lab-toggle" class="hud-btn lab-primary-btn" type="button">▶ Start Evolution</button>
+                    <button id="btn-lab-toggle" class="hud-btn lab-primary-btn" type="button">Start Evolution</button>
                     <div class="lab-speed-group">
                         <span class="lab-speed-label">Speed:</span>
                         <button class="hud-btn lab-speed-btn" data-speed="1x" type="button">1x</button>
                         <button class="hud-btn lab-speed-btn active" data-speed="10x" type="button">10x</button>
                         <button class="hud-btn lab-speed-btn" data-speed="50x" type="button">50x</button>
                     </div>
-                    <button id="btn-lab-step5" class="hud-btn" type="button" style="background:#5e35b1;">⚡ +5 Gens</button>
+                    <button id="btn-lab-step5" class="hud-btn" type="button" style="background:#6366f1;">+5 Gens</button>
                     <label class="lab-check-label">
                         <input type="checkbox" id="chk-lab-sensors" checked />
-                        <span>👁 Show LIDAR Sensors</span>
+                        <span>Show LIDAR Sensors</span>
                     </label>
                 </div>
             </div>
 
             <aside class="lab-sidebar">
                 <div class="lab-card">
-                    <div class="lab-card-title">📊 Evolution Metrics</div>
+                    <div class="lab-card-title">Evolution Metrics</div>
                     <div class="lab-stats-grid">
                         <div class="lab-stat"><span class="k">Generation</span><span id="stat-gen" class="v">0</span></div>
-                        <div class="lab-stat"><span class="k">Best Fitness</span><span id="stat-best" class="v" style="color:#76d63e">0</span></div>
-                        <div class="lab-stat"><span class="k">Avg Fitness</span><span id="stat-avg" class="v" style="color:#00e5ff">0</span></div>
+                        <div class="lab-stat"><span class="k">Best Fitness</span><span id="stat-best" class="v" style="color:#22c55e">0</span></div>
+                        <div class="lab-stat"><span class="k">Avg Fitness</span><span id="stat-avg" class="v" style="color:#0ea5e9">0</span></div>
                         <div class="lab-stat"><span class="k">Bouts Run</span><span id="stat-matches" class="v">0</span></div>
                     </div>
                     <div class="lab-bench-row">Benchmark vs Hard Bot: <strong id="stat-bench">Not tested yet</strong></div>
                 </div>
 
                 <div class="lab-card">
-                    <div class="lab-card-title">🕸 Live Neural Network (20 → 16 → 10 → 3)</div>
+                    <div class="lab-card-title">Live Neural Network (20 → 16 → 10 → 3)</div>
                     <canvas id="nn-viz-canvas" width="320" height="185"></canvas>
                 </div>
 
                 <div class="lab-card">
-                    <div class="lab-card-title">📈 Fitness Curve</div>
+                    <div class="lab-card-title">Fitness Curve</div>
                     <canvas id="fitness-chart" width="320" height="130"></canvas>
                 </div>
 
                 <div class="lab-card">
-                    <div class="lab-card-title">🛠 Brain Tools</div>
+                    <div class="lab-card-title">Brain Tools</div>
                     <div class="lab-btn-grid">
-                        <button id="btn-lab-warmstart" class="hud-btn" type="button" style="background:#00838f;">🎓 Warm-Start</button>
-                        <button id="btn-lab-bench" class="hud-btn" type="button" style="background:#ef6c00;">⚔️ Benchmark</button>
-                        <button id="btn-lab-export" class="hud-btn" type="button">💾 Export JSON</button>
-                        <button id="btn-lab-import" class="hud-btn" type="button">📂 Import JSON</button>
+                        <button id="btn-lab-warmstart" class="hud-btn" type="button" style="background:#0ea5e9;color:#082f49;">Warm-Start</button>
+                        <button id="btn-lab-bench" class="hud-btn" type="button" style="background:#f59e0b;color:#11141b;">Benchmark</button>
+                        <button id="btn-lab-export" class="hud-btn" type="button">Export JSON</button>
+                        <button id="btn-lab-import" class="hud-btn" type="button">Import JSON</button>
                     </div>
                     <input type="file" id="input-import-brain" accept=".json" style="display: none;" />
-                    <button id="btn-lab-reset" class="hud-btn danger" type="button" style="width:100%;margin-top:6px;">🗑 Reset Brain to Gen 0</button>
+                    <button id="btn-lab-reset" class="hud-btn danger" type="button" style="width:100%;margin-top:6px;">Reset Brain to Gen 0</button>
                     <div id="lab-status-msg">Ready. Use Warm-Start or Start Evolution to train!</div>
                 </div>
             </aside>

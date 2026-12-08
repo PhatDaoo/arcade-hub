@@ -911,3 +911,91 @@ body, html {
     border: 1px solid #2b3036;
     line-height: 1.35;
 }
+
+
+/* ==================== TABLETOP ARCADE PARTY THEME OVERRIDE ==================== */
+body, html {
+    background: radial-gradient(circle at 50% 0%, #2a303d 0%, #1e222b 72%) !important;
+    color: #f4f6fa !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+}
+
+#lobby {
+    background: #272c38 !important;
+    border: 2.5px solid #11141b !important;
+    border-radius: 12px !important;
+    box-shadow: 0 5px 0 #11141b !important;
+    backdrop-filter: none !important;
+}
+
+#lobby-title { color: #f59e0b !important; }
+#toggle-lobby-btn {
+    background: #303746 !important;
+    border: 2px solid #11141b !important;
+    border-radius: 7px !important;
+    box-shadow: 0 2px 0 #11141b !important;
+}
+
+#setup-screen {
+    background: transparent !important;
+}
+
+.setup-banner-title {
+    color: #f59e0b !important;
+    text-shadow: 0 3px 0 #11141b !important;
+}
+
+.slot-card {
+    background: #272c38 !important;
+    border: 2.5px solid #11141b !important;
+    border-radius: 14px !important;
+    box-shadow: 0 5px 0 #11141b !important;
+}
+
+.match-opt-select, .slot-name-input {
+    background: #1b1f28 !important;
+    color: #f4f6fa !important;
+    border: 2px solid #11141b !important;
+    border-radius: 8px !important;
+}
+
+.hud-btn, .footer-btn {
+    border: 2.5px solid #11141b !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 0 #11141b !important;
+    font-weight: 700 !important;
+}
+
+.footer-btn.btn-start {
+    background: #22c55e !important;
+    color: #052e16 !important;
+}
+
+.footer-btn.btn-back {
+    background: #303746 !important;
+    color: #f4f6fa !important;
+}
+
+.hud-btn.danger {
+    background: #ef4444 !important;
+    color: #ffffff !important;
+}
+
+#game-top-bar, #lab-top-bar, #scoreboard {
+    background: #151820 !important;
+    border-color: #11141b !important;
+}
+
+#game-canvas, #training-canvas {
+    background: #f2efe6 !important;
+    border: 3px solid #11141b !important;
+    border-radius: 12px !important;
+    box-shadow: 0 6px 0 #11141b !important;
+}
+
+.victory-box, .lab-card {
+    background: #272c38 !important;
+    border: 2.5px solid #11141b !important;
+    border-radius: 14px !important;
+    box-shadow: 0 6px 0 #11141b !important;
+}

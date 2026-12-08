@@ -6,70 +6,87 @@
     <title>Tay Cầm Gun Mayhem</title>
     <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
     <style>
-        body { margin: 0; padding: 0; background-color: #1a1a1a; color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; flex-direction: column; height: 100vh; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overflow: hidden; }
+        :root {
+            --bg-cabinet: #1e222b;
+            --bg-dark: #151820;
+            --bg-panel: #272c38;
+            --bg-card: #303746;
+            --ink: #11141b;
+            --text-main: #f4f6fa;
+            --text-dim: #9aa4b8;
+            --amber: #f59e0b;
+            --green: #22c55e;
+            --red: #ef4444;
+            --blue: #0ea5e9;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 0; background: radial-gradient(circle at 50% 0%, #2a303d 0%, var(--bg-cabinet) 72%); color: var(--text-main); font-family: Arial, Helvetica, sans-serif; display: flex; flex-direction: column; height: 100vh; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overflow: hidden; }
         #setup { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
-        .player-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; max-width: 400px; }
-        .player-btn { padding: 25px 20px; font-size: 20px; font-weight: bold; border-radius: 12px; background-color: #4CAF50; color: white; border: none; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.3); transition: all 0.2s; }
-        .player-btn:active { transform: scale(0.95); }
-        .player-btn.taken { background-color: #555; color: #888; cursor: not-allowed; box-shadow: none; transform: none; }
-        .player-btn.taken::after { content: " (Đã chọn)"; font-size: 14px; display: block; margin-top: 5px; }
-        
+        .setup-heading { margin: 0 0 8px 0; font-size: 22px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--amber); }
+        .player-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; max-width: 420px; margin-top: 16px; }
+        .player-btn { padding: 22px 18px; font-size: 19px; font-weight: 700; font-family: Arial, Helvetica, sans-serif; border-radius: 14px; background-color: var(--bg-panel); color: var(--text-main); border: 3px solid var(--ink); border-top: 5px solid var(--green); cursor: pointer; box-shadow: 0 5px 0 var(--ink); transition: transform 0.08s ease, box-shadow 0.08s ease; text-transform: uppercase; }
+        .player-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+        #pbtn-1 { border-top-color: var(--red); }
+        #pbtn-2 { border-top-color: var(--green); }
+        #pbtn-3 { border-top-color: var(--blue); }
+        #pbtn-4 { border-top-color: var(--amber); }
+        .player-btn.taken { background-color: var(--bg-dark); color: var(--text-dim); cursor: not-allowed; box-shadow: 0 2px 0 var(--ink); transform: none; opacity: 0.6; }
+        .player-btn.taken::after { content: " (Đã chọn)"; font-size: 12px; display: block; margin-top: 4px; }
+
         #gamepad { display: none; flex: 1; position: relative; }
-        #top-bar { position: absolute; top: 15px; left: 15px; right: 15px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 200; }
+        #top-bar { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; z-index: 200; }
         .top-left-group { display: flex; gap: 8px; }
-        #settings-btn, #mode-btn, #leave-btn { background: #444; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; }
-        #mode-btn { background: #1976D2; }
-        #leave-btn { background: #E53935; }
-        #player-label { position: absolute; width: 100%; text-align: center; top: 20px; font-size: 22px; font-weight: bold; color: #4CAF50; letter-spacing: 2px; pointer-events: none; }
-        
-        #edit-panel { display: none; position: absolute; top: 65px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.9); padding: 15px 25px; border-radius: 10px; z-index: 300; color: white; text-align: center; border: 2px solid #2196F3; }
-        #edit-panel input[type=range] { width: 150px; margin: 10px 0; accent-color: #2196F3; }
-        #edit-panel button { background: #2196F3; color: white; border: none; padding: 8px 25px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 5px; font-size: 16px; }
+        #settings-btn, #mode-btn, #leave-btn { background: var(--bg-panel); color: var(--text-main); border: 2.5px solid var(--ink); padding: 8px 13px; border-radius: 10px; font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 13px; text-transform: uppercase; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+        #mode-btn { background: var(--blue); color: #082f49; }
+        #leave-btn { background: var(--red); color: #ffffff; }
+        #player-label { position: absolute; width: 100%; text-align: center; top: 18px; font-size: 18px; font-weight: 700; color: var(--green); letter-spacing: 1.5px; pointer-events: none; }
+
+        #edit-panel { display: none; position: absolute; top: 62px; left: 50%; transform: translateX(-50%); background: var(--bg-panel); padding: 14px 22px; border-radius: 12px; z-index: 300; color: var(--text-main); text-align: center; border: 2.5px solid var(--ink); box-shadow: 0 5px 0 var(--ink); }
+        #edit-panel h4 { margin: 4px 0; font-size: 13px; font-weight: 700; }
+        #edit-panel input[type=range] { width: 150px; margin: 10px 0; accent-color: var(--amber); }
+        #edit-panel button { background: var(--green); color: #052e16; border: 2.5px solid var(--ink); padding: 8px 22px; border-radius: 9px; font-family: Arial, Helvetica, sans-serif; font-weight: 700; cursor: pointer; margin-top: 5px; font-size: 13px; box-shadow: 0 3px 0 var(--ink); }
 
         .draggable-group { position: absolute; transform-origin: center center; touch-action: none; }
-        
         #dpad-group { left: 6%; top: 50%; width: 220px; height: 150px; }
-        #btn-jump-group { left: 80%; top: 38%; width: 74px; height: 74px; }
-        #btn-shoot-group { left: 64%; top: 58%; width: 78px; height: 78px; }
-        #btn-bomb-group { left: 83%; top: 72%; width: 72px; height: 72px; }
-        
-        body.edit-mode .draggable-group { border: 2px dashed rgba(255,255,255,0.4); background: rgba(255,255,255,0.05); border-radius: 16px; }
-        body.edit-mode .draggable-group.selected { border: 2px solid #2196F3; background: rgba(33, 150, 243, 0.2); }
+        #btn-jump-group { left: 80%; top: 38%; width: 76px; height: 76px; }
+        #btn-shoot-group { left: 64%; top: 58%; width: 80px; height: 80px; }
+        #btn-bomb-group { left: 83%; top: 72%; width: 74px; height: 74px; }
+
+        body.edit-mode .draggable-group { border: 2px dashed rgba(245, 158, 11, 0.7); background: rgba(245, 158, 11, 0.08); border-radius: 16px; }
+        body.edit-mode .draggable-group.selected { border: 2.5px solid var(--amber); background: rgba(245, 158, 11, 0.22); }
         body.edit-mode .btn, body.edit-mode #joystick-base, body.edit-mode .dir-btn { pointer-events: none; }
 
-        /* Mode 1: 3 Directional Buttons (Left / Down / Right) */
         #buttons-dpad { position: relative; width: 100%; height: 100%; }
         .dir-btn {
-            position: absolute; width: 72px; height: 72px; border-radius: 16px;
-            background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.45);
+            position: absolute; width: 72px; height: 72px; border-radius: 14px;
+            background: var(--bg-card); border: 3px solid var(--ink);
             display: flex; justify-content: center; align-items: center;
-            font-size: 30px; font-weight: bold; color: #fff; box-sizing: border-box;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+            font-size: 26px; font-weight: 700; color: var(--text-main);
+            box-shadow: 0 5px 0 var(--ink);
         }
-        .dir-btn.active { background: rgba(255,255,255,0.4); transform: scale(0.94); }
+        .dir-btn.active { background: #3f485b; transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
         #dir-left { left: 0; top: 18px; }
-        #dir-down { left: 74px; top: 72px; height: 64px; font-size: 26px; }
+        #dir-down { left: 74px; top: 72px; height: 64px; font-size: 22px; }
         #dir-right { right: 0; top: 18px; }
 
-        /* Mode 2: Analog Joystick */
         .joystick-container { position: relative; width: 160px; height: 160px; margin: 0 auto; display: none; }
-        #joystick-base { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; box-sizing: border-box; }
-        #joystick-stick { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin-left: -30px; margin-top: -30px; background: rgba(255,255,255,0.5); border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.5); pointer-events: none; transition: left 0.1s, top 0.1s; }
+        #joystick-base { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--bg-panel); border: 3px solid var(--ink); border-radius: 50%; box-shadow: inset 0 4px 0 rgba(0,0,0,0.3); }
+        #joystick-stick { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin-left: -31px; margin-top: -31px; background: var(--amber); border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 4px 0 var(--ink); pointer-events: none; transition: left 0.08s, top 0.08s; }
 
         body.mode-joystick #buttons-dpad { display: none; }
         body.mode-joystick .joystick-container { display: block; }
 
-        .btn { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.15); border: 2px solid #888; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 19px; text-transform: uppercase; box-sizing: border-box; }
-        #btn-jump { background: rgba(76, 175, 80, 0.45); border-color: #4CAF50; }
-        #btn-shoot { background: rgba(244, 67, 54, 0.45); border-color: #F44336; }
-        #btn-bomb { background: rgba(33, 150, 243, 0.45); border-color: #2196F3; }
-        
-        #connection-status { margin-top: 20px; color: #ffeb3b; font-weight: bold; }
+        .btn { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--bg-card); border: 3px solid var(--ink); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: 700; font-size: 16px; text-transform: uppercase; color: #ffffff; box-shadow: 0 5px 0 var(--ink); }
+        #btn-jump { background: var(--green); color: #052e16; }
+        #btn-shoot { background: var(--red); color: #ffffff; }
+        #btn-bomb { background: var(--blue); color: #082f49; }
+
+        #connection-status { margin-top: 6px; color: var(--amber); font-weight: 700; font-size: 14px; }
     </style>
 </head>
 <body>
     <div id="setup">
-        <h2 style="margin-bottom: 10px;">🎮 CHỌN TAY CẦM</h2>
+        <h2 class="setup-heading">Gun Mayhem — Chọn Tay Cầm</h2>
         <div id="connection-status">Đang kết nối tới Máy chủ P2P...</div>
         <div class="player-btns" id="player-btns" style="opacity: 0.5; pointer-events: none;">
             <button class="player-btn" id="pbtn-1" onclick="selectPlayer(1)">Player 1</button>
@@ -82,8 +99,8 @@
     <div id="gamepad">
         <div id="top-bar">
             <div class="top-left-group">
-                <button id="settings-btn" onclick="toggleEditMode()">⚙️ Tùy chỉnh</button>
-                <button id="mode-btn" onclick="toggleControlMode()">◀▼▶ 3 Nút</button>
+                <button id="settings-btn" onclick="toggleEditMode()">Tùy chỉnh</button>
+                <button id="mode-btn" onclick="toggleControlMode()">3 Nút</button>
             </div>
             <button id="leave-btn" onclick="location.reload()">Thoát</button>
         </div>
@@ -137,10 +154,10 @@
             const modeBtn = document.getElementById('mode-btn');
             if (controlMode === 'joystick') {
                 document.body.classList.add('mode-joystick');
-                modeBtn.innerText = '🕹️ Joystick';
+                modeBtn.innerText = 'Joystick';
             } else {
                 document.body.classList.remove('mode-joystick');
-                modeBtn.innerText = '◀▼▶ 3 Nút';
+                modeBtn.innerText = '3 Nút';
             }
         }
 
@@ -162,8 +179,8 @@
         applyControlMode();
 
         if (!hostId) {
-            statusEl.innerText = '❌ Lỗi: Không tìm thấy Host ID. Vui lòng quét mã QR từ màn hình Game!';
-            statusEl.style.color = '#F44336';
+            statusEl.innerText = 'Lỗi: Không tìm thấy Host ID. Vui lòng quét mã QR từ màn hình Game!';
+            statusEl.style.color = '#ef4444';
         } else {
             const peer = new Peer();
             peer.on('open', (id) => {
@@ -171,8 +188,8 @@
                 conn = peer.connect(hostId);
                 
                 conn.on('open', () => {
-                    statusEl.innerText = '✅ Đã kết nối! Hãy chọn Player:';
-                    statusEl.style.color = '#4CAF50';
+                    statusEl.innerText = 'Đã kết nối! Hãy chọn Player:';
+                    statusEl.style.color = '#22c55e';
                     btnsEl.style.opacity = '1';
                     btnsEl.style.pointerEvents = 'auto';
                 });
@@ -214,7 +231,7 @@
                 });
                 
                 peer.on('error', (err) => {
-                    statusEl.innerText = '❌ Lỗi kết nối P2P: ' + err.type;
+                    statusEl.innerText = 'Lỗi kết nối P2P: ' + err.type;
                     statusEl.style.color = '#F44336';
                 });
             });
@@ -324,7 +341,7 @@
                 selectGroup(document.getElementById('dpad-group'));
             } else {
                 document.body.classList.remove('edit-mode'); document.getElementById('edit-panel').style.display = 'none';
-                document.getElementById('settings-btn').innerText = '⚙️ Tùy chỉnh'; document.getElementById('settings-btn').style.background = '#444';
+                document.getElementById('settings-btn').innerText = 'Tùy chỉnh'; document.getElementById('settings-btn').style.background = '#272c38';
                 if (selectedGroup) { selectedGroup.classList.remove('selected'); selectedGroup = null; }
                 saveLayout();
             }

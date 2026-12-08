@@ -6,64 +6,82 @@
     <title>Tay Cầm - Fireboy & Watergirl</title>
     <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
     <style>
-        body { margin: 0; padding: 0; background-color: #1a1a1a; color: white; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
+        :root {
+            --bg-cabinet: #1e222b;
+            --bg-dark: #151820;
+            --bg-panel: #272c38;
+            --bg-card: #303746;
+            --ink: #11141b;
+            --text-main: #f4f6fa;
+            --text-dim: #9aa4b8;
+            --amber: #f59e0b;
+            --red: #ef4444;
+            --blue: #0ea5e9;
+            --green: #22c55e;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 0; background: radial-gradient(circle at 50% 0%, #2a303d 0%, var(--bg-cabinet) 72%); color: var(--text-main); font-family: Arial, Helvetica, sans-serif; display: flex; flex-direction: column; height: 100vh; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
+        .ui-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
         #setup { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
-        .player-btns { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 300px; margin-top: 20px; }
-        .player-btn { padding: 25px 20px; font-size: 20px; font-weight: bold; border-radius: 12px; color: white; border: none; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.3); transition: all 0.2s; }
-        .player-btn:active { transform: scale(0.95); }
-        
-        #pbtn-1 { background-color: #F44336; } /* Fireboy - Red */
-        #pbtn-2 { background-color: #2196F3; } /* Watergirl - Blue */
-        
-        .player-btn.taken { background-color: #555 !important; color: #888; cursor: not-allowed; box-shadow: none; transform: none; }
-        .player-btn.taken::after { content: " (Đã có người chọn)"; font-size: 14px; display: block; margin-top: 5px; }
-        
+        .setup-heading { margin: 0 0 8px 0; font-size: 22px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--amber); }
+        .player-btns { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 320px; margin-top: 18px; }
+        .player-btn { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 22px 20px; font-size: 20px; font-weight: 700; font-family: Arial, Helvetica, sans-serif; border-radius: 14px; color: #ffffff; border: 3px solid var(--ink); cursor: pointer; box-shadow: 0 6px 0 var(--ink); transition: transform 0.08s ease, box-shadow 0.08s ease; text-transform: uppercase; }
+        .player-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+        #pbtn-1 { background-color: var(--red); }
+        #pbtn-2 { background-color: var(--blue); }
+        .player-btn.taken { background-color: var(--bg-card) !important; color: var(--text-dim); cursor: not-allowed; box-shadow: 0 2px 0 var(--ink); transform: none; opacity: 0.65; }
+        .player-btn.taken::after { content: " (Đã chọn)"; font-size: 13px; margin-left: 4px; }
+
         #gamepad { display: none; flex: 1; position: relative; }
-        #top-bar { position: absolute; top: 15px; left: 15px; right: 15px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 200; }
-        #settings-btn, #leave-btn { background: #444; color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
-        #leave-btn { background: #E53935; }
-        
-        #player-label { position: absolute; width: 100%; text-align: center; top: 20px; font-size: 22px; font-weight: bold; letter-spacing: 2px; pointer-events: none; }
-        
-        #edit-panel { display: none; position: absolute; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); padding: 15px 25px; border-radius: 10px; z-index: 300; color: white; text-align: center; border: 2px solid #fff; }
-        #edit-panel input[type=range] { width: 150px; margin: 10px 0; accent-color: #fff; }
-        #edit-panel button { background: #555; color: white; border: none; padding: 8px 25px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 5px; font-size: 16px; }
+        #top-bar { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; z-index: 200; }
+        .top-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-panel); color: var(--text-main); border: 2.5px solid var(--ink); padding: 8px 13px; border-radius: 10px; font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 13px; text-transform: uppercase; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+        .top-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+        #leave-btn { background: var(--red); color: #ffffff; }
+
+        #player-label { position: absolute; width: 100%; text-align: center; top: 18px; font-size: 18px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; pointer-events: none; }
+
+        #edit-panel { display: none; position: absolute; top: 62px; left: 50%; transform: translateX(-50%); background: var(--bg-panel); padding: 14px 22px; border-radius: 12px; z-index: 300; color: var(--text-main); text-align: center; border: 2.5px solid var(--ink); box-shadow: 0 5px 0 var(--ink); }
+        #edit-panel h4 { margin: 4px 0; font-size: 13px; font-weight: 700; }
+        #edit-panel input[type=range] { width: 160px; margin: 10px 0; accent-color: var(--amber); }
+        #edit-panel button { background: var(--green); color: #052e16; border: 2.5px solid var(--ink); padding: 8px 20px; border-radius: 9px; font-family: Arial, Helvetica, sans-serif; font-weight: 700; cursor: pointer; margin-top: 5px; font-size: 13px; box-shadow: 0 3px 0 var(--ink); }
 
         .draggable-group { position: absolute; transform-origin: center center; touch-action: none; }
-        
-        /* Direction Buttons Position */
-        #btn-left-group { left: 10%; top: 60%; width: 90px; height: 90px; }
-        #btn-right-group { left: 35%; top: 60%; width: 90px; height: 90px; }
-        
-        /* Jump Button Position */
-        #btn-jump-group { left: 75%; top: 55%; width: 100px; height: 100px; }
-        
-        body.edit-mode .draggable-group { border: 2px dashed rgba(255,255,255,0.4); background: rgba(255,255,255,0.05); border-radius: 50%; }
-        body.edit-mode .draggable-group.selected { border: 2px solid #fff; background: rgba(255, 255, 255, 0.2); }
+        #btn-left-group { left: 10%; top: 58%; width: 92px; height: 92px; }
+        #btn-right-group { left: 34%; top: 58%; width: 92px; height: 92px; }
+        #btn-jump-group { left: 74%; top: 54%; width: 104px; height: 104px; }
+
+        body.edit-mode .draggable-group { border: 2px dashed rgba(245, 158, 11, 0.7); background: rgba(245, 158, 11, 0.1); border-radius: 50%; }
+        body.edit-mode .draggable-group.selected { border: 2.5px solid var(--amber); background: rgba(245, 158, 11, 0.22); }
         body.edit-mode .btn { pointer-events: none; }
 
-        .btn { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.2); border: 3px solid rgba(255,255,255,0.5); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 24px; text-transform: uppercase; box-sizing: border-box; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-        
-        #connection-status { margin-top: 20px; color: #ffeb3b; font-weight: bold; text-align: center; padding: 0 20px;}
+        .btn { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--bg-card); border: 3px solid var(--ink); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: 700; font-size: 20px; text-transform: uppercase; color: #ffffff; box-shadow: 0 6px 0 var(--ink); }
+
+        #connection-status { margin-top: 8px; color: var(--amber); font-weight: 700; font-size: 14px; text-align: center; padding: 0 20px; }
     </style>
 </head>
 <body>
     <div id="setup">
-        <h2 style="margin-bottom: 10px;">🎮 TAY CẦM</h2>
+        <h2 class="setup-heading">Fireboy &amp; Watergirl</h2>
         <div id="connection-status">Đang kết nối tới Game...</div>
         <div class="player-btns" id="player-btns" style="opacity: 0.5; pointer-events: none;">
-            <button class="player-btn" id="pbtn-1" onclick="selectPlayer(1)">🔥 FIREBOY</button>
-            <button class="player-btn" id="pbtn-2" onclick="selectPlayer(2)">💧 WATERGIRL</button>
+            <button class="player-btn" id="pbtn-1" onclick="selectPlayer(1)">
+                <svg class="ui-icon" viewBox="0 0 24 24" style="width:20px;height:20px;"><path d="M12 2c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4.5 2.5-6 .5 1.8 1.5 2.5 2.5 2.5 0-2.5-.5-4.5 0-6.5Z"/></svg>
+                <span>FIREBOY</span>
+            </button>
+            <button class="player-btn" id="pbtn-2" onclick="selectPlayer(2)">
+                <svg class="ui-icon" viewBox="0 0 24 24" style="width:20px;height:20px;"><path d="M12 2.7 6.3 10.6a7 7 0 1 0 11.4 0L12 2.7Z"/></svg>
+                <span>WATERGIRL</span>
+            </button>
         </div>
     </div>
 
     <div id="gamepad">
         <div id="top-bar">
-            <button id="settings-btn" onclick="toggleEditMode()">⚙️ Bố cục</button>
+            <button id="settings-btn" class="top-btn" onclick="toggleEditMode()">Bố cục</button>
             <div style="display:flex; gap:8px;">
-                <button onclick="sendCommand('pause')" style="background:#555; color:white; border:none; padding:10px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">⏸ Pause</button>
-                <button onclick="sendCommand('retry')" style="background:#555; color:white; border:none; padding:10px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">🔄 Retry</button>
-                <button id="leave-btn" onclick="location.reload()">Thoát</button>
+                <button class="top-btn" onclick="sendCommand('pause')">Pause</button>
+                <button class="top-btn" onclick="sendCommand('retry')">Retry</button>
+                <button id="leave-btn" class="top-btn" onclick="location.reload()">Thoát</button>
             </div>
         </div>
         
@@ -104,8 +122,8 @@
         const btnsEl = document.getElementById('player-btns');
 
         if (!hostId) {
-            statusEl.innerText = '❌ Lỗi: Không tìm thấy Host ID. Vui lòng quét mã QR từ màn hình Game trên máy tính!';
-            statusEl.style.color = '#F44336';
+            statusEl.innerText = 'Lỗi: Không tìm thấy Host ID. Vui lòng quét mã QR từ màn hình Game!';
+            statusEl.style.color = '#ef4444';
         } else {
             const peer = new Peer();
             peer.on('open', (id) => {
@@ -113,8 +131,8 @@
                 conn = peer.connect(hostId);
                 
                 conn.on('open', () => {
-                    statusEl.innerText = '✅ Đã kết nối! Hãy chọn nhân vật:';
-                    statusEl.style.color = '#4CAF50';
+                    statusEl.innerText = 'Đã kết nối! Hãy chọn nhân vật:';
+                    statusEl.style.color = '#22c55e';
                     btnsEl.style.opacity = '1';
                     btnsEl.style.pointerEvents = 'auto';
                 });
@@ -136,13 +154,12 @@
                             document.getElementById('setup').style.display = 'none';
                             document.getElementById('gamepad').style.display = 'block';
                             
-                            const playerColor = playerNum === 1 ? '#F44336' : '#2196F3';
-                            const playerName = playerNum === 1 ? '🔥 FIREBOY' : '💧 WATERGIRL';
+                            const playerColor = playerNum === 1 ? '#ef4444' : '#0ea5e9';
+                            const playerName = playerNum === 1 ? 'FIREBOY' : 'WATERGIRL';
                             document.getElementById('player-label').innerText = playerName;
                             document.getElementById('player-label').style.color = playerColor;
-                            
-                            // Tô màu các nút điều khiển theo nhân vật
-                            const btnColor = playerNum === 1 ? 'rgba(244, 67, 54, 0.5)' : 'rgba(33, 150, 243, 0.5)';
+
+                            const btnColor = playerNum === 1 ? '#ef4444' : '#0ea5e9';
                             document.getElementById('btn-jump').style.backgroundColor = btnColor;
                             document.getElementById('btn-left').style.backgroundColor = btnColor;
                             document.getElementById('btn-right').style.backgroundColor = btnColor;
@@ -163,8 +180,8 @@
                 });
                 
                 peer.on('error', (err) => {
-                    statusEl.innerText = '❌ Lỗi kết nối P2P: ' + err.type;
-                    statusEl.style.color = '#F44336';
+                    statusEl.innerText = 'Lỗi kết nối P2P: ' + err.type;
+                    statusEl.style.color = '#ef4444';
                 });
             });
         }
@@ -211,7 +228,7 @@
                 selectGroup(document.getElementById('btn-left-group'));
             } else {
                 document.body.classList.remove('edit-mode'); document.getElementById('edit-panel').style.display = 'none';
-                document.getElementById('settings-btn').innerText = '⚙️ Bố cục'; document.getElementById('settings-btn').style.background = '#444';
+                document.getElementById('settings-btn').innerText = 'Bố cục'; document.getElementById('settings-btn').style.background = '#272c38';
                 if (selectedGroup) { selectedGroup.classList.remove('selected'); selectedGroup = null; }
                 saveLayout();
             }

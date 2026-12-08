@@ -246,9 +246,9 @@ export class Maze {
     }
 
     draw(ctx) {
-        // Subtle floor grid inside maze
+        // Matte tabletop floor grid inside maze (#f2efe6)
         ctx.save();
-        ctx.fillStyle = '#eceef2';
+        ctx.fillStyle = '#f2efe6';
         ctx.fillRect(this.offsetX, this.offsetY, this.width, this.height);
 
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.045)';
@@ -279,8 +279,8 @@ export class Maze {
         }
         ctx.stroke();
 
-        // Main crisp dark wall segments
-        ctx.strokeStyle = '#3b3f46';
+        // Main crisp ink wall segments (#11141b)
+        ctx.strokeStyle = '#11141b';
         ctx.lineWidth = this.wallThickness;
         ctx.beginPath();
         for (const seg of this.segments) {
