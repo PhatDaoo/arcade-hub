@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CHAIN BUDDIES — Co-op Puzzle Party</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <!-- FLOATING QR LOBBY -->
+    <aside id="lobby" class="lobby">
+        <div class="lobby-header">
+            <div class="lobby-title">
+                <svg class="ui-icon" viewBox="0 0 24 24">
+                    <rect x="6" y="2" width="12" height="20" rx="2"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+                <span>Phone Controllers</span>
+            </div>
+            <button id="btn-toggle-lobby" class="lobby-toggle-btn" type="button">Hide</button>
+        </div>
+
+        <div id="mini-lobby-status" class="lobby-minimized">Waiting for phones (QR)</div>
+
+        <div class="lobby-expanded">
+            <div class="lobby-body">
+                <div class="lobby-slots-col">
+                    <div class="lobby-slots-grid">
+                        <div id="lobby-slot-1" class="lobby-slot-chip"><span class="lobby-dot"></span><strong>P1</strong> <span class="lobby-kb">WASD</span></div>
+                        <div id="lobby-slot-2" class="lobby-slot-chip"><span class="lobby-dot"></span><strong>P2</strong> <span class="lobby-kb">ARROWS</span></div>
+                        <div id="lobby-slot-3" class="lobby-slot-chip"><span class="lobby-dot"></span><strong>P3</strong> <span class="lobby-kb">IJKL</span></div>
+                        <div id="lobby-slot-4" class="lobby-slot-chip"><span class="lobby-dot"></span><strong>P4</strong> <span class="lobby-kb">TFGH</span></div>
+                        <div id="lobby-slot-5" class="lobby-slot-chip"><span class="lobby-dot"></span><strong>P5</strong> <span class="lobby-kb">PHONE</span></div>
+                        <div id="lobby-slot-6" class="lobby-slot-chip"><span class="lobby-dot"></span><strong>P6</strong> <span class="lobby-kb">PHONE</span></div>
+                    </div>
+                    <div id="lobby-note" class="lobby-note">Connecting to PeerJS...</div>
+                </div>
+                <div id="qr-container" class="qr-container" style="display:none;">
+                    <div class="qr-label">SCAN TO PLAY</div>
+                    <div id="qrcode"></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- SCREEN 1: LEVEL SELECT MENU -->
+    <main id="menu-screen" class="screen active">
+        <div class="menu-shell">
+            <header class="menu-header">
+                <div>
+                    <h1 class="brand-title">CHAIN <span>BUDDIES</span></h1>
+                    <p class="brand-sub">Co-op Puzzle Platformer (2–6 Players) • Stack, Push, Tether &amp; Escape Together</p>
+                </div>
+                <div class="menu-actions">
+                    <a href="editor.html" class="btn btn-primary">
+                        <svg class="ui-icon" viewBox="0 0 24 24">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                        </svg>
+                        <span>Open Map Editor</span>
+                    </a>
+                    <button id="btn-mute-menu" class="btn" type="button" title="Toggle Sound">
+                        <svg class="ui-icon" viewBox="0 0 24 24">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                        </svg>
+                        <span class="mute-label">Sound ON</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Squad Size & Keyboard Controls Bar -->
+            <section class="squad-bar">
+                <div class="squad-left">
+                    <span class="squad-label">Team Size</span>
+                    <div id="player-count-pills" class="count-pills">
+                        <button class="count-pill active" data-count="2" type="button">2</button>
+                        <button class="count-pill" data-count="3" type="button">3</button>
+                        <button class="count-pill" data-count="4" type="button">4</button>
+                        <button class="count-pill" data-count="5" type="button">5</button>
+                        <button class="count-pill" data-count="6" type="button">6</button>
+                    </div>
+                </div>
+                <div class="kb-legend">
+                    <span class="kb-badge"><span class="kb-swatch" style="background:#ef4444"></span>P1: WASD</span>
+                    <span class="kb-badge"><span class="kb-swatch" style="background:#0ea5e9"></span>P2: Arrows</span>
+                    <span class="kb-badge"><span class="kb-swatch" style="background:#f59e0b"></span>P3: IJKL</span>
+                    <span class="kb-badge"><span class="kb-swatch" style="background:#22c55e"></span>P4: TFGH</span>
+                    <span class="kb-badge">R: Quick Reset</span>
+                </div>
+            </section>
+
+            <!-- Tabs -->
+            <section class="tabs-row">
+                <div class="tab-group">
+                    <button id="tab-campaign" class="tab-btn active" type="button">
+                        <svg class="ui-icon" viewBox="0 0 24 24">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                        </svg>
+                        <span>Campaign (10 Màn)</span>
+                    </button>
+                    <button id="tab-custom" class="tab-btn" type="button">
+                        <svg class="ui-icon" viewBox="0 0 24 24">
+                            <rect x="3" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="14" width="7" height="7"></rect>
+                            <rect x="3" y="14" width="7" height="7"></rect>
+                        </svg>
+                        <span id="custom-tab-label">My Maps (0)</span>
+                    </button>
+                </div>
+                <button id="btn-play-next" class="btn btn-green" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    <span>Quick Play</span>
+                </button>
+            </section>
+
+            <!-- Level Cards Grid -->
+            <section class="level-grid-wrap">
+                <div id="level-grid" class="level-grid"></div>
+            </section>
+        </div>
+    </main>
+
+    <!-- SCREEN 2: GAME ARENA -->
+    <section id="game-screen" class="screen">
+        <header class="game-hud">
+            <div class="hud-left">
+                <button id="btn-back-menu" class="btn btn-sm" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                    <span>Levels</span>
+                </button>
+                <div id="hud-level-name" class="hud-level-pill">1. First Stack</div>
+            </div>
+
+            <div class="hud-center">
+                <div id="hud-rope-tag" class="hud-tag" style="display:none;">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                    <span>ROPE ON</span>
+                </div>
+                <div id="hud-key-tag" class="hud-tag">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <circle cx="7.5" cy="15.5" r="4.5"></circle>
+                        <path d="m21 2-9.6 9.6"></path>
+                        <path d="m15.5 7.5 3 3L22 7l-3-3"></path>
+                    </svg>
+                    <span id="hud-key-text">Find Key</span>
+                </div>
+                <div id="hud-players-tag" class="hud-tag">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span id="hud-players-text">2 Players</span>
+                </div>
+            </div>
+
+            <div class="hud-right">
+                <button id="btn-reset-level" class="btn btn-sm btn-primary" type="button" title="Reset Level (R)">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                    </svg>
+                    <span>Reset (R)</span>
+                </button>
+                <a id="btn-back-editor" href="editor.html?resumeTest=1" class="btn btn-sm btn-blue" style="display:none;">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                    </svg>
+                    <span>Editor</span>
+                </a>
+                <button id="btn-mute-game" class="btn btn-sm" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                    <span class="mute-label">ON</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="arena-stage">
+            <div class="canvas-frame">
+                <canvas id="game-canvas" width="1200" height="680"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- LEVEL CLEAR MODAL -->
+    <div id="clear-modal" class="overlay-modal">
+        <div class="modal-card">
+            <div class="modal-badge">
+                <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24" style="width:30px;height:30px;stroke-width:3;">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <h2 id="clear-title" class="modal-title">LEVEL CLEAR!</h2>
+            <p id="clear-sub" class="modal-sub">Great teamwork! Everyone escaped together.</p>
+            <div class="modal-actions">
+                <button id="btn-next-level" class="btn btn-green" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    <span>Next Level</span>
+                </button>
+                <button id="btn-replay-level" class="btn btn-primary" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                    </svg>
+                    <span>Replay</span>
+                </button>
+                <button id="btn-modal-menu" class="btn" type="button">
+                    <span>Level Select</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/i18n-toggle.js"></script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CHAIN BUDDIES — Visual Map Editor</title>
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+    <div class="editor-shell">
+        <!-- TOPBAR -->
+        <header class="editor-topbar">
+            <div class="editor-topbar-left">
+                <a href="index.html" class="btn btn-sm">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                    <span>Game</span>
+                </a>
+                <input id="map-name" class="editor-input" type="text" value="My Co-op Map" maxlength="40" placeholder="Map Name..." />
+                <button id="btn-clear-grid" class="btn btn-sm btn-red" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6l-1 14H6L5 6"></path>
+                        <path d="M10 11v6"></path>
+                        <path d="M14 11v6"></path>
+                    </svg>
+                    <span>Clear</span>
+                </button>
+            </div>
+
+            <div class="editor-topbar-right">
+                <button id="btn-json-modal" class="btn btn-sm" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polyline points="16 18 22 12 16 6"></polyline>
+                        <polyline points="8 6 2 12 8 18"></polyline>
+                    </svg>
+                    <span>Copy / Import JSON</span>
+                </button>
+                <button id="btn-save-local" class="btn btn-sm btn-blue" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                    <span>Save Local</span>
+                </button>
+                <button id="btn-test-now" class="btn btn-sm btn-green" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    <span>Test Immediately</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN WORKSPACE -->
+        <div class="editor-main">
+            <!-- SIDEBAR PALETTE -->
+            <aside class="editor-sidebar">
+                <div>
+                    <div class="sidebar-section-title">Tiles &amp; Mechanics</div>
+                    <div id="tool-palette" class="tool-grid">
+                        <button class="tool-btn active" data-tool="#" type="button">
+                            <span class="tool-swatch" style="background:#d9ccb8;color:#11141b;">#</span>
+                            <span>Solid Tile</span>
+                        </button>
+                        <button class="tool-btn" data-tool="." type="button">
+                            <span class="tool-swatch" style="background:#f2efe6;color:#11141b;">X</span>
+                            <span>Eraser</span>
+                        </button>
+                        <button class="tool-btn" data-tool="^" type="button">
+                            <span class="tool-swatch" style="background:#ef4444;color:#ffffff;">^</span>
+                            <span>Spike</span>
+                        </button>
+                        <button class="tool-btn" data-tool="S" type="button">
+                            <span class="tool-swatch" style="background:#f59e0b;color:#11141b;">S</span>
+                            <span>Spring</span>
+                        </button>
+                        <button class="tool-btn" data-tool="K" type="button">
+                            <span class="tool-swatch" style="background:#fbbf24;color:#11141b;">K</span>
+                            <span>Key</span>
+                        </button>
+                        <button class="tool-btn" data-tool="E" type="button">
+                            <span class="tool-swatch" style="background:#334155;color:#22c55e;">E</span>
+                            <span>Exit Door</span>
+                        </button>
+                        <button class="tool-btn" data-tool="P" type="button">
+                            <span class="tool-swatch" style="background:#0ea5e9;color:#ffffff;">P</span>
+                            <span>Spawn</span>
+                        </button>
+                        <button class="tool-btn" data-tool="H" type="button">
+                            <span class="tool-swatch" style="background:#64748b;color:#ffffff;">2</span>
+                            <span>Block (2)</span>
+                        </button>
+                        <button class="tool-btn" data-tool="M" type="button">
+                            <span class="tool-swatch" style="background:#64748b;color:#ffffff;">3</span>
+                            <span>Block (3)</span>
+                        </button>
+                        <button class="tool-btn" data-tool="N" type="button">
+                            <span class="tool-swatch" style="background:#64748b;color:#ffffff;">4</span>
+                            <span>Block (4)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="sidebar-section-title">Linked Mechanisms (ID 1–4)</div>
+                    <div class="editor-option-box">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                            <span style="font-size:11px;font-weight: 700;color:#9aa4b8;">Link ID:</span>
+                            <div id="link-id-pills" class="count-pills">
+                                <button class="count-pill active" data-link="1" type="button" style="width:30px;height:26px;font-size:12px;">1</button>
+                                <button class="count-pill" data-link="2" type="button" style="width:30px;height:26px;font-size:12px;">2</button>
+                                <button class="count-pill" data-link="3" type="button" style="width:30px;height:26px;font-size:12px;">3</button>
+                                <button class="count-pill" data-link="4" type="button" style="width:30px;height:26px;font-size:12px;">4</button>
+                            </div>
+                        </div>
+                        <div class="tool-grid">
+                            <button class="tool-btn" data-tool="BTN" type="button">
+                                <span id="swatch-btn" class="tool-swatch" style="background:#ef4444;color:#ffffff;">1</span>
+                                <span>Button</span>
+                            </button>
+                            <button class="tool-btn" data-tool="GATE" type="button">
+                                <span id="swatch-gate" class="tool-swatch" style="background:#ef4444;color:#ffffff;">a</span>
+                                <span>Gate</span>
+                            </button>
+                            <button class="tool-btn" data-tool="BRIDGE" type="button" style="grid-column: 1 / -1;">
+                                <span id="swatch-bridge" class="tool-swatch" style="background:#ef4444;color:#ffffff;">A</span>
+                                <span>Temp Bridge (Appears on Press)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="sidebar-section-title">Rope Tether Mode</div>
+                    <div class="editor-option-box">
+                        <label class="checkbox-row">
+                            <span>Rope Tether Mode</span>
+                            <input id="chk-rope" type="checkbox" />
+                        </label>
+                        <div class="range-row">
+                            <span>Rope Length: <strong id="rope-len-val" style="color:#f4f6fa;">175px</strong></span>
+                            <input id="rng-rope-len" type="range" min="100" max="300" step="5" value="175" />
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- GRID CANVAS -->
+            <main class="editor-canvas-wrap">
+                <div class="canvas-frame">
+                    <canvas id="editor-canvas" width="1200" height="680"></canvas>
+                </div>
+                <div class="editor-hint">Left-Click / Drag to Paint • Right-Click / Drag to Erase • Grid: 30x17 Tiles</div>
+            </main>
+        </div>
+    </div>
+
+    <!-- COPY / IMPORT JSON MODAL -->
+    <div id="json-modal" class="overlay-modal">
+        <div class="modal-card" style="width:520px;max-width:94vw;text-align:left;align-items:stretch;">
+            <h2 class="modal-title" style="font-size:20px;">Export / Import Map JSON</h2>
+            <p class="modal-sub" style="font-size:12px;">Copy this compact ASCII+JSON map to share, or paste a JSON map below and click Import.</p>
+            <textarea id="json-textarea" class="json-textarea" spellcheck="false"></textarea>
+            <div class="modal-actions" style="justify-content:flex-end;">
+                <button id="btn-copy-json" class="btn btn-sm btn-primary" type="button">Copy JSON</button>
+                <button id="btn-import-json" class="btn btn-sm btn-green" type="button">Import JSON</button>
+                <button id="btn-close-json" class="btn btn-sm" type="button">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Saved!</div>
+
+    <script type="module" src="js/editor.js"></script>
+    <script type="module" src="js/i18n-toggle.js"></script>
+</body>
+</html>

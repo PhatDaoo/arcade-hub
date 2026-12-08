@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BOMBER CLASH | 2–6P Party Arena</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+    <!-- FLOATING QR LOBBY (Top-Left, collapsible) -->
+    <aside id="lobby" class="lobby">
+        <div class="lobby-header">
+            <span class="lobby-title">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+                Phone Lobby (1–6P)
+            </span>
+            <button id="toggle-lobby-btn" class="lobby-toggle-btn" type="button" aria-label="Toggle Lobby">Hide</button>
+        </div>
+        <div id="lobby-minimized" class="lobby-minimized">
+            <span id="mini-lobby-status">Waiting for phones (QR)</span>
+        </div>
+        <div id="lobby-expanded" class="lobby-expanded">
+            <div class="lobby-body">
+                <div class="lobby-slots-col">
+                    <div class="lobby-slots-grid">
+                        <div id="lobby-slot-1" class="lobby-slot-chip">P1</div>
+                        <div id="lobby-slot-2" class="lobby-slot-chip">P2</div>
+                        <div id="lobby-slot-3" class="lobby-slot-chip">P3</div>
+                        <div id="lobby-slot-4" class="lobby-slot-chip">P4</div>
+                        <div id="lobby-slot-5" class="lobby-slot-chip">P5</div>
+                        <div id="lobby-slot-6" class="lobby-slot-chip">P6</div>
+                    </div>
+                    <div id="lobby-note" class="lobby-note">Starting WebRTC Host...</div>
+                </div>
+                <div id="qr-container" class="qr-container" style="display: none;">
+                    <div class="qr-label">SCAN TO JOIN</div>
+                    <div id="qrcode"></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- SCREEN 1: 6-SLOT PLAYER SETUP -->
+    <section id="setup-screen" class="screen active">
+        <div class="setup-shell">
+            <header class="setup-header">
+                <div class="brand-block">
+                    <h1 class="brand-title">BOMBER <span class="brand-accent">CLASH</span></h1>
+                    <p class="brand-sub">2–6 Player Maze Arena &bull; Phone QR Controllers + Bot AI</p>
+                </div>
+                <div class="match-options">
+                    <label class="opt-group">
+                        <span class="opt-label">Map</span>
+                        <select id="map-size-select" class="opt-select">
+                            <option value="auto" selected>Auto (13x11 / 17x13)</option>
+                            <option value="13x11">13x11 Classic</option>
+                            <option value="17x13">17x13 Large</option>
+                        </select>
+                    </label>
+                    <label class="opt-group">
+                        <span class="opt-label">Win Rounds</span>
+                        <select id="target-score-select" class="opt-select">
+                            <option value="3" selected>First to 3</option>
+                            <option value="5">First to 5</option>
+                            <option value="7">First to 7</option>
+                            <option value="0">Endless</option>
+                        </select>
+                    </label>
+                    <label class="opt-toggle">
+                        <input type="checkbox" id="ghost-revenge-toggle" checked />
+                        <span class="opt-toggle-slider"></span>
+                        <span class="opt-label">Ghost Revenge</span>
+                    </label>
+                </div>
+            </header>
+
+            <!-- 6 PLAYER SLOTS GRID -->
+            <div id="slots-grid" class="slots-grid"></div>
+
+            <!-- SETUP FOOTER -->
+            <footer class="setup-footer">
+                <div class="footer-left-actions">
+                    <button id="btn-add-bots" class="btn btn-secondary" type="button">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Add Bot
+                    </button>
+                    <button id="btn-reset-slots" class="btn btn-secondary" type="button">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+                        Reset
+                    </button>
+                </div>
+                <div id="setup-warning" class="setup-warning"></div>
+                <button id="btn-start-match" class="btn btn-start" type="button">
+                    <svg class="ui-icon ui-icon-fill" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    START MATCH
+                </button>
+            </footer>
+        </div>
+    </section>
+
+    <!-- SCREEN 2: ARENA & LIVE HUD -->
+    <section id="game-screen" class="screen">
+        <header class="game-top-bar">
+            <div class="game-top-left">
+                <span class="game-logo-mini">BOMBER <span>CLASH</span></span>
+                <span id="round-pill" class="hud-pill">ROUND 1</span>
+                <span id="target-pill" class="hud-pill pill-dim">FIRST TO 3</span>
+                <span id="timer-pill" class="hud-pill pill-timer">01:00</span>
+            </div>
+            <div class="powerup-legend">
+                <span class="legend-item">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="14" r="7"/><path d="M15.5 8.5 19 5"/><path d="M18 3v2"/><path d="M21 6h-2"/></svg>
+                    +Bomb
+                </span>
+                <span class="legend-item">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4.5 2.5-6 .5 1.8 1.5 2.5 2.5 2.5 0-2.5-.5-4.5 0-6.5Z"/></svg>
+                    +Fire
+                </span>
+                <span class="legend-item">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    +Speed
+                </span>
+                <span class="legend-item">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+                    Shield
+                </span>
+            </div>
+            <div class="game-top-actions">
+                <button id="btn-mute" class="hud-btn" type="button">Sound: ON</button>
+                <button id="btn-back-setup" class="hud-btn danger" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+                    Setup (ESC)
+                </button>
+            </div>
+        </header>
+
+        <main class="arena-layout">
+            <!-- TABLETOP MAZE ARENA -->
+            <div class="arena-stage">
+                <div id="canvas-frame" class="canvas-frame">
+                    <canvas id="game-canvas" width="1280" height="820"></canvas>
+
+                    <!-- Countdown / Round Banner Overlay -->
+                    <div id="arena-overlay" class="arena-overlay hidden">
+                        <div id="overlay-big" class="overlay-big">3</div>
+                        <div id="overlay-sub" class="overlay-sub">GET READY &mdash; BLAST THE MAZE</div>
+                    </div>
+
+                    <!-- Floating Event Toast -->
+                    <div id="event-toast" class="event-toast"></div>
+
+                    <!-- Match Victory Modal -->
+                    <div id="victory-modal" class="victory-modal hidden">
+                        <div class="victory-card">
+                            <div class="victory-trophy" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4Z"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>
+                            </div>
+                            <h2 id="victory-title" class="victory-title">PLAYER 1 WINS!</h2>
+                            <p id="victory-sub" class="victory-sub">Champion of the Arena!</p>
+                            <div id="victory-standings" class="victory-standings"></div>
+                            <div class="victory-actions">
+                                <button id="btn-rematch" class="btn btn-start" type="button">
+                                    <svg class="ui-icon ui-icon-fill" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                                    Play Again
+                                </button>
+                                <button id="btn-victory-setup" class="btn btn-secondary" type="button">Player Setup</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LIVE SCOREBOARD & STATS SIDEBAR -->
+            <aside class="scoreboard-panel">
+                <div class="scoreboard-header">
+                    <span class="scoreboard-title">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4Z"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>
+                        PLAYERS &amp; STATS
+                    </span>
+                    <span id="alive-counter" class="alive-counter">0/0 ALIVE</span>
+                </div>
+                <div id="scoreboard-list" class="scoreboard-list"></div>
+                <div class="scoreboard-hint">
+                    Last bomber standing wins the round. Sudden Death begins at <strong>00:00</strong>.
+                </div>
+            </aside>
+        </main>
+    </section>
+
+    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/i18n-toggle.js"></script>
+</body>
+</html>

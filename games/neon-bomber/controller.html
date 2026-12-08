@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>BOMBER CLASH | Phone Controller</title>
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --bg-cabinet: #1e222b;
+            --bg-panel: #272c38;
+            --bg-card: #303746;
+            --bg-input: #1b1f28;
+            --ink: #11141b;
+            --text-main: #f4f6fa;
+            --text-dim: #9aa4b8;
+            --accent-primary: #f59e0b;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-red-rim: #991b1b;
+            --accent-purple: #8b5cf6;
+            --accent-purple-rim: #5b21b6;
+            --player-color: #0ea5e9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            background: var(--bg-cabinet);
+            color: var(--text-main);
+            font-family: Arial, Helvetica, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ui-icon {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        /* ==================== SCREEN 1: SLOT SELECT ==================== */
+        #slot-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: radial-gradient(circle at 50% 10%, #2a303d 0%, var(--bg-cabinet) 75%);
+        }
+
+        .ctrl-title {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-shadow: 0 3px 0 var(--ink);
+        }
+        .ctrl-title span {
+            color: var(--accent-primary);
+        }
+
+        #conn-status {
+            margin: 8px 0 18px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fbbf24;
+            text-align: center;
+        }
+
+        .slot-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            width: 100%;
+            max-width: 460px;
+            opacity: 0.45;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        @media (orientation: landscape) and (min-width: 560px) {
+            .slot-grid {
+                grid-template-columns: repeat(3, 1fr);
+                max-width: 620px;
+            }
+        }
+
+        .slot-grid.ready {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .slot-btn {
+            background: var(--bg-card);
+            color: #ffffff;
+            border: 2.5px solid var(--ink);
+            border-top-width: 6px;
+            border-radius: 14px;
+            box-shadow: 0 5px 0 var(--ink);
+            padding: 16px 10px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: transform 0.08s, box-shadow 0.08s, opacity 0.15s;
+        }
+        .slot-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--ink);
+        }
+        .slot-btn .slot-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-dim);
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .slot-btn.taken {
+            opacity: 0.36;
+            border-top-color: #4b5568 !important;
+            box-shadow: 0 2px 0 var(--ink);
+            cursor: not-allowed;
+        }
+
+        /* ==================== SCREEN 2: BOMBER GAMEPAD ==================== */
+        #pad-screen {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .status-bar {
+            min-height: 50px;
+            padding: 6px 12px;
+            background: #151820;
+            border-bottom: 3px solid var(--player-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .status-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .status-dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: var(--player-color);
+            border: 2px solid var(--ink);
+            flex-shrink: 0;
+        }
+
+        .status-name {
+            font-size: 14px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .status-badges {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .badge-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 6px;
+            background: var(--bg-card);
+            border: 1.5px solid var(--ink);
+            color: var(--text-main);
+        }
+        .badge-chip.active-skill {
+            background: var(--accent-green);
+            color: #ffffff;
+        }
+        .badge-chip.remote-skill {
+            background: var(--accent-purple);
+            color: #ffffff;
+        }
+        .badge-chip.kick-skill {
+            background: #0ea5e9;
+            color: #ffffff;
+        }
+
+        .status-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .top-mini-btn {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 2px solid var(--ink);
+            box-shadow: 0 2px 0 var(--ink);
+            border-radius: 7px;
+            padding: 5px 9px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .top-mini-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 0 0 var(--ink);
+        }
+
+        /* PAD WORKSPACE */
+        .pad-workspace {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 20px;
+            gap: 16px;
+            min-height: 0;
+        }
+
+        @media (orientation: portrait) {
+            .pad-workspace {
+                flex-direction: column;
+                justify-content: space-around;
+                padding: 16px;
+            }
+        }
+
+        .left-zone, .right-zone {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            width: 100%;
+        }
+
+        /* 4-WAY D-PAD */
+        .dpad-wrap {
+            position: relative;
+            width: 210px;
+            height: 210px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 6px;
+            touch-action: none;
+        }
+
+        .dpad-btn {
+            background: var(--bg-card);
+            border: 3px solid var(--ink);
+            border-radius: 14px;
+            box-shadow: 0 5px 0 var(--ink);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.05s, box-shadow 0.05s, background 0.06s;
+        }
+        .dpad-btn svg {
+            width: 28px;
+            height: 28px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .dpad-btn.active {
+            background: var(--player-color);
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 var(--ink);
+        }
+        .dpad-center {
+            background: var(--bg-panel);
+            border: 2.5px solid var(--ink);
+            border-radius: 12px;
+        }
+
+        /* 4-WAY AXIS-LOCKED JOYSTICK */
+        .joystick-wrap {
+            display: none;
+            width: 210px;
+            height: 210px;
+            border-radius: 50%;
+            background: var(--bg-panel);
+            border: 4px solid var(--ink);
+            box-shadow: inset 0 6px 0 rgba(0, 0, 0, 0.35), 0 6px 0 var(--ink);
+            position: relative;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+        }
+        .joystick-wrap.visible {
+            display: flex;
+        }
+        .dpad-wrap.hidden {
+            display: none;
+        }
+
+        .joy-deadzone {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 2px dashed rgba(255, 255, 255, 0.25);
+            position: absolute;
+            pointer-events: none;
+        }
+
+        .joy-knob {
+            width: 78px;
+            height: 78px;
+            border-radius: 50%;
+            background: var(--player-color);
+            border: 3.5px solid var(--ink);
+            box-shadow: 0 5px 0 var(--ink);
+            position: relative;
+            transition: transform 0.05s;
+            pointer-events: none;
+        }
+
+        /* RIGHT ACTION BUTTONS */
+        .action-stack {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+        }
+
+        .btn-bomb {
+            width: 146px;
+            height: 146px;
+            border-radius: 50%;
+            background: var(--accent-red);
+            color: #ffffff;
+            border: 4px solid var(--ink);
+            box-shadow: 0 8px 0 var(--accent-red-rim), 0 12px 0 var(--ink);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: transform 0.06s, box-shadow 0.06s;
+        }
+        .btn-bomb svg {
+            width: 44px;
+            height: 44px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .btn-bomb.pressed {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 var(--accent-red-rim), 0 4px 0 var(--ink);
+        }
+
+        .btn-special {
+            width: 102px;
+            height: 102px;
+            border-radius: 22px;
+            background: var(--bg-panel);
+            color: var(--text-dim);
+            border: 3.5px solid var(--ink);
+            box-shadow: 0 6px 0 var(--ink);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-align: center;
+            cursor: pointer;
+            opacity: 0.45;
+            transition: transform 0.06s, box-shadow 0.06s, opacity 0.15s, background 0.15s;
+        }
+        .btn-special svg {
+            width: 28px;
+            height: 28px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .btn-special.ready {
+            opacity: 1;
+            background: var(--accent-purple);
+            color: #ffffff;
+            box-shadow: 0 6px 0 var(--accent-purple-rim), 0 9px 0 var(--ink);
+        }
+        .btn-special.ghost-mode {
+            opacity: 1;
+            background: var(--accent-primary);
+            color: var(--ink);
+            box-shadow: 0 6px 0 #b45309, 0 9px 0 var(--ink);
+        }
+        .btn-special.pressed {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 var(--ink);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SCREEN 1: SLOT SELECT -->
+    <section id="slot-screen">
+        <h1 class="ctrl-title">BOMBER <span>CLASH</span></h1>
+        <div id="conn-status">Connecting to Host...</div>
+        <div id="slot-grid" class="slot-grid"></div>
+    </section>
+
+    <!-- SCREEN 2: BOMBER GAMEPAD -->
+    <section id="pad-screen">
+        <header class="status-bar">
+            <div class="status-left">
+                <span class="status-dot"></span>
+                <span id="pad-player-name" class="status-name">Player 1</span>
+            </div>
+            <div id="pad-badges" class="status-badges"></div>
+            <div class="status-actions">
+                <button id="btn-mode-toggle" class="top-mini-btn" type="button">JOYSTICK</button>
+                <button id="btn-leave-slot" class="top-mini-btn" type="button">SLOT</button>
+            </div>
+        </header>
+
+        <div class="pad-workspace">
+            <!-- LEFT: D-PAD OR 4-WAY AXIS-LOCKED JOYSTICK -->
+            <div class="left-zone">
+                <div id="dpad" class="dpad-wrap">
+                    <div></div>
+                    <div class="dpad-btn" data-dir="up">
+                        <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+                    </div>
+                    <div></div>
+                    <div class="dpad-btn" data-dir="left">
+                        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+                    </div>
+                    <div class="dpad-center"></div>
+                    <div class="dpad-btn" data-dir="right">
+                        <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                    <div></div>
+                    <div class="dpad-btn" data-dir="down">
+                        <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                    <div></div>
+                </div>
+
+                <div id="joystick" class="joystick-wrap">
+                    <div class="joy-deadzone"></div>
+                    <div id="joy-knob" class="joy-knob"></div>
+                </div>
+            </div>
+
+            <!-- RIGHT: BIG BOMB + DETONATE / THROW BOMB -->
+            <div class="right-zone">
+                <div class="action-stack">
+                    <button id="btn-special" class="btn-special" type="button">
+                        <svg viewBox="0 0 24 24"><path d="M12 2v4"/><rect x="6" y="7" width="12" height="14" rx="2.5"/><circle cx="12" cy="14" r="2.5"/></svg>
+                        <span id="special-label">DETONATE</span>
+                    </button>
+                    <button id="btn-bomb" class="btn-bomb" type="button">
+                        <svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7"/><path d="M15.5 8.5 19 5"/><path d="M18 3v2"/><path d="M21 6h-2"/></svg>
+                        <span>BOMB</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const DEFAULT_COLORS = ['#ef4444', '#0ea5e9', '#22c55e', '#f59e0b', '#8b5cf6', '#ec4899'];
+        const SVG_BOMB_SM = '<svg class="ui-icon" viewBox="0 0 24 24"><circle cx="11" cy="14" r="6.5"/><path d="M15.5 8.5 19 5"/></svg>';
+        const SVG_FIRE_SM = '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 2c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4.5 2.5-6 .5 1.8 1.5 2.5 2.5 2.5 0-2.5-.5-4.5 0-6.5Z"/></svg>';
+        const SVG_SPEED_SM = '<svg class="ui-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+        const SVG_SHIELD_SM = '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>';
+
+        const params = new URLSearchParams(window.location.search);
+        const hostId = params.get('host');
+
+        const connStatus = document.getElementById('conn-status');
+        const slotGrid = document.getElementById('slot-grid');
+        const slotScreen = document.getElementById('slot-screen');
+        const padScreen = document.getElementById('pad-screen');
+        const padName = document.getElementById('pad-player-name');
+        const padBadges = document.getElementById('pad-badges');
+        const btnBomb = document.getElementById('btn-bomb');
+        const btnSpecial = document.getElementById('btn-special');
+        const specialLabel = document.getElementById('special-label');
+        const btnModeToggle = document.getElementById('btn-mode-toggle');
+        const btnLeaveSlot = document.getElementById('btn-leave-slot');
+        const dpadEl = document.getElementById('dpad');
+        const joystickEl = document.getElementById('joystick');
+        const joyKnob = document.getElementById('joy-knob');
+
+        let peer = null;
+        let conn = null;
+        let mySlot = null;
+        let currentDir = null;
+        let useJoystick = false;
+        let wakeLock = null;
+        let latestMeta = [];
+        let latestTaken = [];
+
+        function vibrate(pattern) {
+            if (navigator.vibrate) {
+                try {
+                    navigator.vibrate(pattern);
+                } catch (_) {}
+            }
+        }
+
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                } catch (_) {}
+            }
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') requestWakeLock();
+        });
+
+        function renderSlotButtons() {
+            slotGrid.innerHTML = '';
+            for (let s = 1; s <= 6; s++) {
+                const meta = latestMeta.find((m) => m.slot === s) || {
+                    slot: s,
+                    name: `Player ${s}`,
+                    color: DEFAULT_COLORS[s - 1]
+                };
+                const isTaken = latestTaken.includes(s) && s !== mySlot;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `slot-btn ${isTaken ? 'taken' : ''}`;
+                btn.style.borderTopColor = meta.color;
+                btn.disabled = isTaken;
+                const safeName = String(meta.name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                btn.innerHTML = `<span>P${s}</span><span class="slot-name">${isTaken ? 'Taken' : safeName}</span>`;
+                btn.addEventListener('click', () => {
+                    if (!conn || !conn.open) return;
+                    vibrate(25);
+                    conn.send({ type: 'requestPlayer', num: s });
+                });
+                slotGrid.appendChild(btn);
+            }
+        }
+
+        function sendDir(dir) {
+            if (dir === currentDir) return;
+            currentDir = dir;
+            if (conn && conn.open && mySlot) {
+                conn.send({ type: 'move', dir });
+            }
+            // Highlight D-pad button
+            dpadEl.querySelectorAll('.dpad-btn').forEach((el) => {
+                el.classList.toggle('active', el.dataset.dir === dir);
+            });
+        }
+
+        function sendAction(btn, pressed) {
+            if (conn && conn.open && mySlot) {
+                conn.send({ type: 'action', btn, pressed });
+            }
+        }
+
+        function updateStatsUI(stats) {
+            const badges = [];
+            badges.push(`<span class="badge-chip">${SVG_BOMB_SM}${stats.bombs ?? 1}</span>`);
+            badges.push(`<span class="badge-chip">${SVG_FIRE_SM}${stats.fire ?? 2}</span>`);
+            badges.push(`<span class="badge-chip">${SVG_SPEED_SM}${stats.speed ?? 1}</span>`);
+            if (stats.hasKick) badges.push(`<span class="badge-chip kick-skill">KICK</span>`);
+            if (stats.hasRemote) badges.push(`<span class="badge-chip remote-skill">REMOTE</span>`);
+            if (stats.hasShield) badges.push(`<span class="badge-chip active-skill">${SVG_SHIELD_SM}</span>`);
+            padBadges.innerHTML = badges.join('');
+
+            const isGhost = stats.state === 'ghost';
+            btnSpecial.classList.toggle('ghost-mode', isGhost);
+            btnSpecial.classList.toggle('ready', !isGhost && !!stats.hasRemote);
+            specialLabel.textContent = isGhost ? 'THROW BOMB' : 'DETONATE';
+        }
+
+        // ==================== D-PAD POINTER TRACKING ====================
+        let dpadPointerId = null;
+
+        function computeDpadDir(clientX, clientY) {
+            const rect = dpadEl.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const dx = clientX - cx;
+            const dy = clientY - cy;
+            if (Math.hypot(dx, dy) < rect.width * 0.12) return null;
+            if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+            return dy > 0 ? 'down' : 'up';
+        }
+
+        dpadEl.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            dpadPointerId = e.pointerId;
+            dpadEl.setPointerCapture(e.pointerId);
+            sendDir(computeDpadDir(e.clientX, e.clientY));
+        });
+        dpadEl.addEventListener('pointermove', (e) => {
+            if (e.pointerId !== dpadPointerId) return;
+            e.preventDefault();
+            sendDir(computeDpadDir(e.clientX, e.clientY));
+        });
+        const releaseDpad = (e) => {
+            if (e.pointerId !== dpadPointerId) return;
+            dpadPointerId = null;
+            sendDir(null);
+        };
+        dpadEl.addEventListener('pointerup', releaseDpad);
+        dpadEl.addEventListener('pointercancel', releaseDpad);
+
+        // ==================== 4-WAY AXIS-LOCKED JOYSTICK ====================
+        let joyPointerId = null;
+
+        function updateJoystick(clientX, clientY) {
+            const rect = joystickEl.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const dx = clientX - cx;
+            const dy = clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            const deadzone = 26;
+            const maxTravel = 58;
+
+            if (dist < deadzone) {
+                joyKnob.style.transform = 'translate(0px, 0px)';
+                sendDir(null);
+                return;
+            }
+
+            // Axis lock to strictly 4 directions
+            let dir = null;
+            let kx = 0;
+            let ky = 0;
+            if (Math.abs(dx) >= Math.abs(dy)) {
+                dir = dx > 0 ? 'right' : 'left';
+                kx = Math.sign(dx) * Math.min(Math.abs(dx), maxTravel);
+            } else {
+                dir = dy > 0 ? 'down' : 'up';
+                ky = Math.sign(dy) * Math.min(Math.abs(dy), maxTravel);
+            }
+            joyKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+            sendDir(dir);
+        }
+
+        joystickEl.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            joyPointerId = e.pointerId;
+            joystickEl.setPointerCapture(e.pointerId);
+            updateJoystick(e.clientX, e.clientY);
+        });
+        joystickEl.addEventListener('pointermove', (e) => {
+            if (e.pointerId !== joyPointerId) return;
+            e.preventDefault();
+            updateJoystick(e.clientX, e.clientY);
+        });
+        const releaseJoy = (e) => {
+            if (e.pointerId !== joyPointerId) return;
+            joyPointerId = null;
+            joyKnob.style.transform = 'translate(0px, 0px)';
+            sendDir(null);
+        };
+        joystickEl.addEventListener('pointerup', releaseJoy);
+        joystickEl.addEventListener('pointercancel', releaseJoy);
+
+        // ==================== ACTION BUTTONS ====================
+        function bindActionButton(el, btnName) {
+            el.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                el.classList.add('pressed');
+                vibrate(22);
+                sendAction(btnName, true);
+            });
+            const release = (e) => {
+                e.preventDefault();
+                el.classList.remove('pressed');
+                sendAction(btnName, false);
+            };
+            el.addEventListener('pointerup', release);
+            el.addEventListener('pointercancel', release);
+            el.addEventListener('pointerleave', release);
+        }
+
+        bindActionButton(btnBomb, 'bomb');
+        bindActionButton(btnSpecial, 'special');
+
+        btnModeToggle.addEventListener('click', () => {
+            useJoystick = !useJoystick;
+            dpadEl.classList.toggle('hidden', useJoystick);
+            joystickEl.classList.toggle('visible', useJoystick);
+            btnModeToggle.textContent = useJoystick ? 'D-PAD' : 'JOYSTICK';
+            sendDir(null);
+        });
+
+        btnLeaveSlot.addEventListener('click', () => {
+            sendDir(null);
+            if (conn && conn.open) {
+                conn.send({ type: 'leaveSlot' });
+            }
+            mySlot = null;
+            sessionStorage.removeItem('bomber_clash_slot');
+            padScreen.style.display = 'none';
+            slotScreen.style.display = 'flex';
+            renderSlotButtons();
+        });
+
+        // ==================== PEERJS CONNECTION ====================
+        function connectToHost() {
+            if (!hostId) {
+                connStatus.textContent = 'Missing host ID in URL. Scan the QR code on the main screen.';
+                return;
+            }
+            if (typeof window.Peer === 'undefined') {
+                connStatus.textContent = 'PeerJS failed to load. Check network connection.';
+                return;
+            }
+
+            peer = new window.Peer();
+            peer.on('open', () => {
+                connStatus.textContent = 'Connecting to Host...';
+                conn = peer.connect(hostId, { reliable: true });
+
+                conn.on('open', () => {
+                    connStatus.textContent = 'Connected! Choose your Player Slot:';
+                    slotGrid.classList.add('ready');
+                    renderSlotButtons();
+
+                    // Auto-reclaim previous slot on reload if available
+                    const savedSlot = Number(sessionStorage.getItem('bomber_clash_slot'));
+                    if (savedSlot >= 1 && savedSlot <= 6) {
+                        conn.send({ type: 'requestPlayer', num: savedSlot });
+                    }
+                });
+
+                conn.on('data', (data) => {
+                    if (!data || typeof data !== 'object') return;
+                    if (data.type === 'playersUpdate') {
+                        latestTaken = data.taken || [];
+                        latestMeta = data.meta || [];
+                        renderSlotButtons();
+                        if (mySlot) {
+                            const me = latestMeta.find((m) => m.slot === mySlot);
+                            if (me) {
+                                padName.textContent = me.name;
+                                document.documentElement.style.setProperty('--player-color', me.color);
+                            }
+                        }
+                    } else if (data.type === 'requestPlayerResponse') {
+                        if (data.success) {
+                            mySlot = data.num;
+                            sessionStorage.setItem('bomber_clash_slot', String(mySlot));
+                            padName.textContent = data.name || `Player ${mySlot}`;
+                            document.documentElement.style.setProperty('--player-color', data.color || DEFAULT_COLORS[mySlot - 1]);
+                            slotScreen.style.display = 'none';
+                            padScreen.style.display = 'flex';
+                            updateStatsUI({ state: 'alive', bombs: 1, fire: 2, speed: 1 });
+                            requestWakeLock();
+                        } else {
+                            connStatus.textContent = data.message || 'Slot unavailable.';
+                        }
+                    } else if (data.type === 'statsUpdate') {
+                        updateStatsUI(data);
+                    } else if (data.type === 'haptic') {
+                        vibrate(data.pattern || [40, 30, 80]);
+                    }
+                });
+
+                conn.on('close', () => {
+                    connStatus.textContent = 'Disconnected from Host. Reload or rescan QR.';
+                    slotGrid.classList.remove('ready');
+                    padScreen.style.display = 'none';
+                    slotScreen.style.display = 'flex';
+                });
+            });
+
+            peer.on('error', (err) => {
+                connStatus.textContent = `Connection error: ${err.type || 'network'}`;
+            });
+        }
+
+        renderSlotButtons();
+        connectToHost();
+    </script>
+    <script type="module" src="js/i18n-toggle.js"></script>
+</body>
+</html>

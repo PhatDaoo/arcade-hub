@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tabletop Arcade Hub — 8 Party Games</title>
+    <link rel="stylesheet" href="./hub/style.css" />
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+    <!-- SCREEN 1: HUB CATALOG -->
+    <section id="hub-screen" class="screen active">
+        <header class="hub-topbar">
+            <div class="brand-wrap">
+                <div class="brand-badge">
+                    <svg class="ui-icon" viewBox="0 0 24 24" style="width:22px;height:22px;">
+                        <rect x="2" y="6" width="20" height="12" rx="3"></rect>
+                        <line x1="6" y1="12" x2="10" y2="12"></line>
+                        <line x1="8" y1="10" x2="8" y2="14"></line>
+                        <circle cx="15.5" cy="11" r="1"></circle>
+                        <circle cx="18" cy="13" r="1"></circle>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">Tabletop Arcade Hub</div>
+                    <div id="brand-sub" class="brand-sub">Quét 1 mã QR — Chơi trọn bộ 8 tựa game màn hình lớn</div>
+                </div>
+            </div>
+
+            <nav id="filter-bar" class="filter-bar" aria-label="Lọc thể loại"></nav>
+
+            <div class="topbar-actions">
+                <label id="hub-lang-switch" class="lang-switch" data-lang="vi" title="Đổi ngôn ngữ / Switch Language">
+                    <input id="hub-lang-input" type="checkbox" />
+                    <span class="lang-code lang-code-vi">VI</span>
+                    <span class="lang-track"><span class="lang-thumb"></span></span>
+                    <span class="lang-code lang-code-en">EN</span>
+                </label>
+                <button id="btn-fullscreen" class="tbtn tbtn-sm" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <polyline points="9 21 3 21 3 15"></polyline>
+                        <line x1="21" y1="3" x2="14" y2="10"></line>
+                        <line x1="3" y1="21" x2="10" y2="14"></line>
+                    </svg>
+                    <span id="txt-fullscreen">Toàn màn hình</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="hub-body">
+            <!-- LEFT: ONE-QR ROOM & CONNECTED PHONES -->
+            <aside class="hub-sidebar">
+                <div class="panel-heading">
+                    <span id="txt-room-title">Phòng Tay Cầm Chung</span>
+                    <span id="phone-count-badge">0 máy</span>
+                </div>
+
+                <div class="qr-card">
+                    <div id="hub-qrcode"></div>
+                    <div id="txt-qr-caption" class="qr-caption">Quét QR 1 Lần Duy Nhất</div>
+                </div>
+
+                <div id="hub-qr-status" class="qr-status">Đang khởi tạo WebRTC Hub...</div>
+
+                <div class="panel-heading">
+                    <span id="txt-connected-heading">Điện thoại trong phòng</span>
+                </div>
+                <div id="phones-list" class="phones-list">
+                    <div class="empty-phones-hint">Chưa có điện thoại nào kết nối. Quét mã QR phía trên hoặc mở tab tay cầm để test.</div>
+                </div>
+
+                <div id="txt-remote-tip" class="remote-tip">
+                    <strong>Hub Remote:</strong> Điện thoại có thể dùng phím D-pad và nút PLAY để lướt chọn game trực tiếp trên TV. Khi mở game, mọi tay cầm sẽ tự động chuyển theo game đó.
+                </div>
+            </aside>
+
+            <!-- RIGHT: 8-GAME GRID -->
+            <main class="games-grid-wrap">
+                <div id="games-grid" class="games-grid"></div>
+            </main>
+        </div>
+    </section>
+
+    <!-- SCREEN 2: ACTIVE GAME STAGE -->
+    <section id="stage-screen" class="screen">
+        <header class="stage-bar">
+            <div class="stage-left">
+                <button id="btn-back-hub" class="tbtn tbtn-sm tbtn-primary" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    <span id="txt-back-hub">Về Hub</span>
+                </button>
+                <span id="stage-game-name" class="stage-game-name">GAME</span>
+                <span id="stage-bridge-pill" class="stage-pill">Đang đồng bộ tay cầm...</span>
+            </div>
+
+            <div class="stage-right">
+                <span id="stage-phones-pill" class="stage-pill">0 điện thoại</span>
+                <button id="btn-reload-game" class="tbtn tbtn-sm" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                    </svg>
+                    <span id="txt-reload">Tải lại</span>
+                </button>
+                <button id="btn-stage-fullscreen" class="tbtn tbtn-sm" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24">
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <polyline points="9 21 3 21 3 15"></polyline>
+                        <line x1="21" y1="3" x2="14" y2="10"></line>
+                        <line x1="3" y1="21" x2="10" y2="14"></line>
+                    </svg>
+                    <span id="txt-stage-fullscreen">Toàn màn hình</span>
+                </button>
+            </div>
+        </header>
+        <iframe id="game-iframe" title="Active Game Stage" allow="autoplay; fullscreen"></iframe>
+    </section>
+
+    <script type="module" src="./hub/hub-host.js"></script>
+</body>
+</html>

@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Tabletop Arcade Hub — Phone Controller</title>
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --bg-cabinet: #1e222b;
+            --bg-dark: #151820;
+            --bg-panel: #272c38;
+            --bg-card: #303746;
+            --board-surface: #f2efe6;
+            --ink: #11141b;
+            --text-main: #f4f6fa;
+            --text-dim: #9aa4b8;
+            --amber: #f59e0b;
+            --green: #22c55e;
+            --red: #ef4444;
+            --blue: #0ea5e9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-cabinet);
+            color: var(--text-main);
+            font-family: Arial, Helvetica, sans-serif;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .ui-icon {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        /* ==================== REMOTE VIEW ==================== */
+        #remote-view {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 14px;
+            gap: 12px;
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        .remote-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg-dark);
+            border: 2.5px solid var(--ink);
+            border-radius: 12px;
+            padding: 10px 12px;
+            box-shadow: 0 4px 0 var(--ink);
+        }
+
+        .remote-title {
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: var(--amber);
+        }
+
+        .conn-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 7px;
+            border: 2px solid var(--ink);
+            background: var(--bg-card);
+            color: var(--text-dim);
+        }
+        .conn-pill.ok { color: var(--green); }
+        .conn-pill.err { color: var(--red); }
+
+        .name-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .name-input {
+            flex: 1;
+            background: var(--bg-dark);
+            color: var(--text-main);
+            border: 2.5px solid var(--ink);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 14px;
+            font-weight: 700;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .name-input:focus {
+            border-color: var(--amber);
+        }
+
+        .focused-card {
+            background: var(--board-surface);
+            color: var(--ink);
+            border: 2.5px solid var(--ink);
+            border-radius: 14px;
+            box-shadow: 0 5px 0 var(--ink);
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .focused-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #57534e;
+        }
+
+        .focused-name {
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .focused-sub {
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .focused-players {
+            background: var(--bg-dark);
+            color: var(--text-main);
+            border: 2px solid var(--ink);
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .remote-pad-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            min-height: 0;
+        }
+
+        .dpad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 72px);
+            grid-template-rows: repeat(3, 64px);
+            gap: 8px;
+        }
+
+        .pad-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            border: 2.5px solid var(--ink);
+            background: var(--bg-card);
+            color: var(--text-main);
+            box-shadow: 0 5px 0 var(--ink);
+            cursor: pointer;
+            font-weight: 700;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .pad-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--ink);
+            background: #3d4659;
+        }
+
+        .pad-center {
+            background: var(--bg-dark);
+            border: 2px solid var(--ink);
+            border-radius: 12px;
+            opacity: 0.6;
+        }
+
+        .play-btn {
+            width: 100%;
+            max-width: 280px;
+            padding: 16px 20px;
+            border-radius: 14px;
+            border: 3px solid var(--ink);
+            background: var(--green);
+            color: #052e16;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            box-shadow: 0 6px 0 var(--ink);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .play-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 var(--ink);
+        }
+
+        .remote-footer {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-align: center;
+            padding-bottom: 4px;
+        }
+
+        /* ==================== GAME CONTROLLER IFRAME VIEW ==================== */
+        #game-ctrl-view {
+            display: none;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+        }
+
+        #game-ctrl-view.active {
+            display: block;
+        }
+
+        #ctrl-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        .hub-float-tools {
+            position: fixed;
+            top: 6px;
+            right: 6px;
+            z-index: 999;
+            display: flex;
+            gap: 5px;
+            opacity: 0.72;
+            transition: opacity 0.15s ease;
+        }
+
+        .hub-float-tools:hover, .hub-float-tools:active {
+            opacity: 1;
+        }
+
+        .mini-tool-btn {
+            background: rgba(21, 24, 32, 0.9);
+            color: var(--text-main);
+            border: 1.5px solid var(--ink);
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        @media (max-height: 520px) {
+            .dpad-grid {
+                grid-template-columns: repeat(3, 58px);
+                grid-template-rows: repeat(3, 48px);
+            }
+            .play-btn { padding: 11px 16px; font-size: 15px; }
+            .focused-card { padding: 8px 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SCREEN 1: HUB REMOTE -->
+    <div id="remote-view">
+        <div class="remote-header">
+            <span class="remote-title">Arcade Hub Remote</span>
+            <span id="conn-pill" class="conn-pill">Đang kết nối...</span>
+        </div>
+
+        <div class="name-row">
+            <input id="player-name-input" class="name-input" type="text" maxlength="16" placeholder="Tên của bạn (hiển thị trên Hub)..." />
+        </div>
+
+        <div class="focused-card">
+            <div>
+                <div class="focused-label">Đang chọn trên TV</div>
+                <div id="focused-title" class="focused-name">Curve Clash</div>
+                <div id="focused-sub" class="focused-sub">Rắn cắt đầu đấu trường</div>
+            </div>
+            <span id="focused-players" class="focused-players">2–8P</span>
+        </div>
+
+        <div class="remote-pad-area">
+            <div class="dpad-grid">
+                <div></div>
+                <button type="button" class="pad-btn" data-nav="up" aria-label="Up">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                </button>
+                <div></div>
+
+                <button type="button" class="pad-btn" data-nav="left" aria-label="Left">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <div class="pad-center"></div>
+                <button type="button" class="pad-btn" data-nav="right" aria-label="Right">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+
+                <div></div>
+                <button type="button" class="pad-btn" data-nav="down" aria-label="Down">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div></div>
+            </div>
+
+            <button id="btn-play-remote" type="button" class="play-btn">
+                <svg class="ui-icon" viewBox="0 0 24 24" style="fill:currentColor;stroke:none;">
+                    <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <span>MỞ GAME NÀY</span>
+            </button>
+        </div>
+
+        <div class="remote-footer">
+            Giữ trang này mở — tay cầm sẽ tự động chuyển theo từng game!
+        </div>
+    </div>
+
+    <!-- SCREEN 2: ACTIVE GAME CONTROLLER IFRAME -->
+    <div id="game-ctrl-view">
+        <div class="hub-float-tools">
+            <button id="btn-reload-pad" class="mini-tool-btn" type="button">Reload Pad</button>
+            <button id="btn-remote-exit" class="mini-tool-btn" type="button">Hub</button>
+        </div>
+        <iframe id="ctrl-iframe" title="Active Game Controller"></iframe>
+    </div>
+
+    <script>
+        const LOCAL_CHANNEL_NAME = 'tabletop-arcade-hub-local';
+        const NAME_KEY = 'arcadeHubPlayerName';
+
+        const params = new URLSearchParams(window.location.search);
+        const hubId = params.get('hub');
+
+        const connPill = document.getElementById('conn-pill');
+        const nameInput = document.getElementById('player-name-input');
+        const focusedTitle = document.getElementById('focused-title');
+        const focusedSub = document.getElementById('focused-sub');
+        const focusedPlayers = document.getElementById('focused-players');
+        const gameCtrlView = document.getElementById('game-ctrl-view');
+        const ctrlIframe = document.getElementById('ctrl-iframe');
+
+        let transport = null; // 'peer' | 'local'
+        let peer = null;
+        let conn = null;
+        let localChannel = null;
+        const localId = 'hub-tab-' + Math.random().toString(36).slice(2, 9);
+        let currentControllerUrl = null;
+        let wakeLock = null;
+
+        // Restore saved player name
+        const savedName = localStorage.getItem(NAME_KEY) || '';
+        nameInput.value = savedName;
+
+        function vibrate(pattern) {
+            if (navigator.vibrate) {
+                try { navigator.vibrate(pattern); } catch (_) {}
+            }
+        }
+
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator && !wakeLock) {
+                try {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    wakeLock.addEventListener('release', () => { wakeLock = null; });
+                } catch (_) {}
+            }
+        }
+
+        function setConnStatus(text, stateClass) {
+            connPill.textContent = text;
+            connPill.className = `conn-pill ${stateClass || ''}`;
+        }
+
+        function sendToHub(payload) {
+            if (transport === 'peer' && conn && conn.open) {
+                conn.send(payload);
+            } else if (transport === 'local' && localChannel) {
+                localChannel.postMessage({ to: 'hub', from: localId, payload });
+            }
+        }
+
+        function openGameController(controllerUrl) {
+            currentControllerUrl = controllerUrl;
+            ctrlIframe.src = controllerUrl;
+            gameCtrlView.classList.add('active');
+            vibrate([30, 20, 40]);
+            requestWakeLock();
+        }
+
+        function closeGameController() {
+            currentControllerUrl = null;
+            ctrlIframe.src = 'about:blank';
+            gameCtrlView.classList.remove('active');
+            vibrate([25]);
+        }
+
+        const CTRL_I18N = {
+            vi: {
+                connecting: 'Đang kết nối...',
+                localOk: 'Đã nối (Local)',
+                peerOk: 'Đã kết nối Hub',
+                peerClosed: 'Mất kết nối Hub',
+                peerErr: 'Lỗi kết nối Hub',
+                notFound: 'Không tìm thấy Hub',
+                noWebrtc: 'WebRTC không khả dụng',
+                namePh: 'Tên của bạn (hiển thị trên Hub)...',
+                focusedLabel: 'Đang chọn trên TV',
+                playBtn: 'MỞ GAME NÀY',
+                footer: 'Giữ trang này mở — tay cầm sẽ tự động chuyển theo từng game!'
+            },
+            en: {
+                connecting: 'Connecting...',
+                localOk: 'Connected (Local)',
+                peerOk: 'Hub Connected',
+                peerClosed: 'Hub Disconnected',
+                peerErr: 'Connection Error',
+                notFound: 'Hub Not Found',
+                noWebrtc: 'WebRTC Unavailable',
+                namePh: 'Your name (shown on Hub)...',
+                focusedLabel: 'Selected on TV',
+                playBtn: 'LAUNCH GAME',
+                footer: 'Keep this page open — your controller switches automatically!'
+            }
+        };
+        let hubLang = localStorage.getItem('arcadeHubLang') === 'en' ? 'en' : 'vi';
+        function applyCtrlLang(lang) {
+            hubLang = lang === 'en' ? 'en' : 'vi';
+            try { localStorage.setItem('arcadeHubLang', hubLang); } catch (_) {}
+            const d = CTRL_I18N[hubLang];
+            nameInput.placeholder = d.namePh;
+            const fl = document.querySelector('.focused-label');
+            if (fl) fl.textContent = d.focusedLabel;
+            const pb = document.querySelector('#btn-play-remote span');
+            if (pb) pb.textContent = d.playBtn;
+            const ft = document.querySelector('.remote-footer');
+            if (ft) ft.textContent = d.footer;
+        }
+        applyCtrlLang(hubLang);
+
+        function handleHubMessage(data) {
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'HUB_STATE') {
+                if (data.lang) applyCtrlLang(data.lang);
+                if (data.focusedGame) {
+                    focusedTitle.textContent = data.focusedGame.title;
+                    focusedSub.textContent = data.focusedGame.subtitle;
+                    focusedPlayers.textContent = data.focusedGame.players;
+                }
+            } else if (data.type === 'LAUNCH_GAME' && data.controllerUrl) {
+                openGameController(data.controllerUrl);
+            } else if (data.type === 'RETURN_TO_HUB') {
+                closeGameController();
+            }
+        }
+
+        // Bind Remote D-pad & Play
+        document.querySelectorAll('[data-nav]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                vibrate(15);
+                requestWakeLock();
+                sendToHub({ type: 'HUB_NAV', dir: btn.dataset.nav });
+            });
+        });
+
+        document.getElementById('btn-play-remote').addEventListener('click', () => {
+            vibrate([25, 20, 35]);
+            requestWakeLock();
+            sendToHub({ type: 'HUB_NAV', dir: 'select' });
+        });
+
+        nameInput.addEventListener('input', () => {
+            const val = nameInput.value.trim().slice(0, 16);
+            localStorage.setItem(NAME_KEY, val);
+            sendToHub({ type: 'HUB_HELLO', name: val });
+        });
+
+        document.getElementById('btn-reload-pad').addEventListener('click', () => {
+            if (currentControllerUrl) {
+                ctrlIframe.src = currentControllerUrl;
+            }
+        });
+
+        document.getElementById('btn-remote-exit').addEventListener('click', () => {
+            sendToHub({ type: 'HUB_NAV', dir: 'back' });
+        });
+
+        // Connect to Hub
+        function connectToHub() {
+            // 1. Try BroadcastChannel for instant same-browser testing
+            if (typeof window.BroadcastChannel !== 'undefined') {
+                localChannel = new BroadcastChannel(LOCAL_CHANNEL_NAME);
+                localChannel.onmessage = (e) => {
+                    const msg = e.data;
+                    if (!msg || msg.to !== localId) return;
+                    if (!transport) {
+                        transport = 'local';
+                        setConnStatus('Đã nối (Local)', 'ok');
+                    }
+                    handleHubMessage(msg.payload);
+                };
+                localChannel.postMessage({
+                    to: 'hub',
+                    from: localId,
+                    payload: { type: 'LOCAL_JOIN', name: nameInput.value.trim() }
+                });
+                window.addEventListener('beforeunload', () => {
+                    localChannel.postMessage({ to: 'hub', from: localId, payload: { type: 'LOCAL_LEAVE' } });
+                });
+            }
+
+            // 2. PeerJS connection for real phones over Wi-Fi / 4G / GitHub Pages
+            if (!hubId || hubId === 'local-hub' || typeof window.Peer === 'undefined') {
+                if (!transport) setConnStatus('Chế độ Local', 'ok');
+                return;
+            }
+
+            try {
+                peer = new window.Peer();
+                peer.on('open', () => {
+                    conn = peer.connect(hubId, { reliable: true });
+                    conn.on('open', () => {
+                        if (transport === 'local') return; // Already connected locally
+                        transport = 'peer';
+                        setConnStatus('Đã kết nối Hub', 'ok');
+                        sendToHub({ type: 'HUB_HELLO', name: nameInput.value.trim() });
+                        sendToHub({ type: 'HUB_REQUEST_SYNC' });
+                    });
+                    conn.on('data', (data) => {
+                        if (transport === 'peer') handleHubMessage(data);
+                    });
+                    conn.on('close', () => {
+                        if (transport === 'peer') {
+                            setConnStatus('Mất kết nối Hub', 'err');
+                        }
+                    });
+                    conn.on('error', () => {
+                        if (!transport) setConnStatus('Lỗi kết nối Hub', 'err');
+                    });
+                });
+                peer.on('error', () => {
+                    if (!transport) setConnStatus('Không tìm thấy Hub', 'err');
+                });
+            } catch (_) {
+                if (!transport) setConnStatus('WebRTC không khả dụng', 'err');
+            }
+        }
+
+        connectToHub();
+    </script>
+</body>
+</html>

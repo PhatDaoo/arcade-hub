@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>HIDDEN CROWD | Secret Controller</title>
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --bg-cabinet: #1e222b;
+            --bg-panel: #272c38;
+            --bg-card: #303746;
+            --bg-input: #1b1f28;
+            --ink: #11141b;
+            --text-main: #f4f6fa;
+            --text-dim: #9aa4b8;
+            --accent-primary: #f59e0b;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-blue: #0ea5e9;
+            --player-color: #0ea5e9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            background: var(--bg-cabinet);
+            color: var(--text-main);
+            font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            display: flex;
+            flex-direction: column;
+        }
+
+        button, input, select {
+            font-family: inherit;
+        }
+
+        .ui-icon {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        .hidden { display: none !important; }
+
+        /* ==================== SCREEN 1: SLOT SELECT ==================== */
+        #slot-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: radial-gradient(circle at 50% 10%, #2a303d 0%, var(--bg-cabinet) 75%);
+        }
+
+        .ctrl-title {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: 1.8px;
+            text-shadow: 0 3px 0 var(--ink);
+        }
+        .ctrl-title span { color: var(--accent-primary); }
+
+        #conn-status {
+            margin: 8px 0 18px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent-primary);
+            text-align: center;
+        }
+
+        .slot-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            width: 100%;
+            max-width: 460px;
+            opacity: 0.45;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .slot-grid.ready { opacity: 1; pointer-events: auto; }
+
+        .slot-btn {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 2.5px solid var(--ink);
+            border-top-width: 6px;
+            border-radius: 13px;
+            box-shadow: 0 5px 0 var(--ink);
+            padding: 15px 10px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .slot-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--ink);
+        }
+        .slot-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .slot-btn .slot-name { font-size: 12px; font-weight: 700; color: var(--text-dim); }
+
+        /* ==================== SCREEN 2: WAITING LOBBY ==================== */
+        #wait-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 20px;
+            text-align: center;
+        }
+        .wait-card {
+            width: 100%;
+            max-width: 380px;
+            background: var(--bg-panel);
+            border: 3px solid var(--ink);
+            border-top: 7px solid var(--player-color);
+            border-radius: 16px;
+            box-shadow: 0 6px 0 var(--ink);
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+        .wait-slot-badge {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .wait-sub {
+            font-size: 13px;
+            color: var(--text-dim);
+            line-height: 1.45;
+            min-height: 56px;
+        }
+
+        .tactile-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-width: 120px;
+            border: 2.5px solid var(--ink);
+            border-radius: 10px;
+            box-shadow: 0 4px 0 var(--ink);
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            background: var(--bg-card);
+            color: var(--text-main);
+        }
+        .tactile-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 var(--ink);
+        }
+
+        /* ==================== SCREEN 3: SPY / ASSASSIN PLAY ==================== */
+        #agent-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 10px 12px;
+            gap: 10px;
+            overflow: hidden;
+        }
+
+        .ctrl-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: var(--bg-panel);
+            border: 2.5px solid var(--ink);
+            border-radius: 11px;
+            box-shadow: 0 3px 0 var(--ink);
+            padding: 6px 10px;
+            flex-shrink: 0;
+        }
+        .ctrl-identity {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #mini-portrait {
+            width: 36px;
+            height: 36px;
+            background: #f2efe6;
+            border: 2px solid var(--ink);
+            border-radius: 8px;
+        }
+        .role-pill {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 1.5px solid var(--ink);
+            background: var(--accent-primary);
+            color: #1a1102;
+        }
+        .role-pill.role-spy { background: var(--accent-blue); color: #051722; }
+        .role-pill.role-sniper { background: var(--accent-red); color: #ffffff; }
+        .status-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 1.5px solid var(--ink);
+            background: var(--bg-card);
+            color: var(--text-main);
+            min-width: 62px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        @media (max-height: 500px) {
+            .action-btn { min-height: 48px !important; padding: 6px 10px !important; font-size: 13px !important; }
+            .mission-box { padding: 5px 8px !important; gap: 3px !important; }
+        }
+        .status-pill.revealed { background: var(--accent-red); color: #ffffff; }
+        .status-pill.dead { background: #334155; color: #cbd5e1; }
+
+        /* Secret Mission List */
+        .mission-box {
+            background: var(--bg-panel);
+            border: 2.5px solid var(--ink);
+            border-radius: 12px;
+            box-shadow: 0 4px 0 var(--ink);
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+        .mission-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+        }
+        .mission-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .mission-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-main);
+            padding: 4px 6px;
+            border-radius: 7px;
+            background: var(--bg-input);
+            border: 1.5px solid transparent;
+        }
+        .mission-item.near {
+            border-color: var(--accent-primary);
+            background: #2e2618;
+        }
+        .mission-item.done {
+            color: var(--accent-green);
+            text-decoration: line-through;
+            opacity: 0.78;
+        }
+
+        .task-progress-wrap {
+            height: 8px;
+            background: var(--bg-input);
+            border: 1.5px solid var(--ink);
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 2px;
+        }
+        .task-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-green);
+            transition: width 0.06s linear;
+        }
+
+        /* Agent Controls Area */
+        .agent-controls {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            min-height: 0;
+        }
+
+        .joystick-zone {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+        }
+        .joystick-base {
+            position: relative;
+            width: 148px;
+            height: 148px;
+            border-radius: 50%;
+            background: var(--bg-panel);
+            border: 3px solid var(--ink);
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.45), 0 5px 0 var(--ink);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .joystick-knob {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 3px solid var(--ink);
+            box-shadow: 0 4px 0 var(--ink);
+            transform: translate(0px, 0px);
+            pointer-events: none;
+        }
+
+        .action-col {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 156px;
+            flex-shrink: 0;
+        }
+
+        .action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-height: 76px;
+            border: 3px solid var(--ink);
+            border-radius: 14px;
+            box-shadow: 0 5px 0 var(--ink);
+            padding: 12px 10px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: var(--text-main);
+            cursor: pointer;
+            touch-action: none;
+            white-space: nowrap;
+        }
+        .action-btn:active:not(:disabled),
+        .action-btn.holding {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--ink);
+        }
+        .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .action-btn .sub { font-size: 10px; font-weight: 700; opacity: 0.85; }
+
+        .btn-task { background: #334155; }
+        .btn-task.ready-near { background: var(--accent-green); color: #071c0e; }
+        .btn-strike { background: var(--accent-red); color: #ffffff; }
+        .btn-smoke { background: var(--accent-blue); color: #051824; }
+
+        /* ==================== SCREEN 4: SNIPER PLAY ==================== */
+        #sniper-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 10px 12px;
+            gap: 9px;
+            overflow: hidden;
+        }
+
+        .sniper-stats {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .sens-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-panel);
+            border: 2px solid var(--ink);
+            border-radius: 9px;
+            padding: 6px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-dim);
+        }
+        .sens-bar input { flex: 1; accent-color: var(--accent-primary); }
+
+        .trackpad {
+            flex: 1;
+            background: var(--bg-panel);
+            border: 3px solid var(--ink);
+            border-radius: 16px;
+            box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.4), 0 5px 0 var(--ink);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: var(--text-dim);
+            font-size: 13px;
+            font-weight: 700;
+            touch-action: none;
+            position: relative;
+            min-height: 140px;
+        }
+        .trackpad-crosshair {
+            width: 38px;
+            height: 38px;
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        .sniper-actions {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .btn-shoot { background: var(--accent-red); color: #ffffff; }
+        .btn-mark { background: var(--accent-primary); color: #191002; }
+        .btn-zoom { background: var(--bg-card); color: var(--text-main); }
+        .btn-zoom.active { background: var(--accent-blue); color: #051824; }
+
+        /* ==================== PHASE IDENTIFY OVERLAY (4s SECRET) ==================== */
+        #identify-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(17, 20, 27, 0.94);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            gap: 12px;
+        }
+        .identify-card {
+            width: 100%;
+            max-width: 390px;
+            background: var(--bg-panel);
+            border: 3px solid var(--ink);
+            border-radius: 16px;
+            box-shadow: 0 6px 0 var(--ink);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+        .identify-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-primary);
+            letter-spacing: 0.8px;
+        }
+        .identify-visuals {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            width: 100%;
+        }
+        #identify-portrait {
+            width: 96px;
+            height: 96px;
+            background: #f2efe6;
+            border: 2.5px solid var(--ink);
+            border-radius: 12px;
+        }
+        #identify-minimap {
+            width: 192px;
+            height: 108px;
+            background: #f2efe6;
+            border: 2.5px solid var(--ink);
+            border-radius: 10px;
+        }
+        .identify-bar-wrap {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-input);
+            border: 1.5px solid var(--ink);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        #identify-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--accent-primary);
+        }
+        .identify-note {
+            font-size: 12px;
+            color: var(--text-dim);
+            text-align: center;
+            min-height: 36px;
+        }
+
+        /* ==================== MATCH END OVERLAY ==================== */
+        #result-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 220;
+            background: rgba(17, 20, 27, 0.88);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .result-card {
+            width: 100%;
+            max-width: 360px;
+            background: var(--bg-panel);
+            border: 3px solid var(--ink);
+            border-radius: 16px;
+            box-shadow: 0 6px 0 var(--ink);
+            padding: 22px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .result-title { font-size: 22px; font-weight: 700; }
+        .result-title.win { color: var(--accent-green); }
+        .result-title.lose { color: var(--accent-red); }
+        .result-sub { font-size: 13px; color: var(--text-dim); }
+
+        /* ==================== LANGUAGE TOGGLE SWITCH (VI / EN) ==================== */
+        .lang-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-input);
+            border: 2px solid var(--ink);
+            border-radius: 99px;
+            box-shadow: 0 3px 0 var(--ink);
+            padding: 3px 9px;
+            cursor: pointer;
+            user-select: none;
+            flex-shrink: 0;
+        }
+        .lang-switch input { display: none; }
+        .lang-code {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: var(--text-dim);
+        }
+        .lang-switch[data-lang="vi"] .lang-code-vi,
+        .lang-switch[data-lang="en"] .lang-code-en {
+            color: var(--accent-primary);
+        }
+        .lang-track {
+            position: relative;
+            width: 32px;
+            height: 16px;
+            background: var(--bg-card);
+            border: 2px solid var(--ink);
+            border-radius: 99px;
+        }
+        .lang-thumb {
+            position: absolute;
+            top: 1px;
+            left: 1px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            border: 1.5px solid var(--ink);
+            transition: transform 0.18s cubic-bezier(0.25, 0.9, 0.35, 1.2);
+        }
+        .lang-switch[data-lang="en"] .lang-thumb {
+            transform: translateX(16px);
+            background: var(--accent-blue);
+        }
+        .ctrl-lang-corner {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 250;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- FLOATING LANGUAGE TOGGLE (VI / EN) -->
+    <label id="ctrl-lang-switch" class="lang-switch ctrl-lang-corner" data-lang="vi" title="Vietnamese / English">
+        <input id="ctrl-lang-input" type="checkbox" aria-label="Toggle Language VI/EN" />
+        <span class="lang-code lang-code-vi">VI</span>
+        <span class="lang-track"><span class="lang-thumb"></span></span>
+        <span class="lang-code lang-code-en">EN</span>
+    </label>
+
+    <!-- SCREEN 1: SLOT SELECT -->
+    <section id="slot-screen">
+        <h1 class="ctrl-title">HIDDEN <span>CROWD</span></h1>
+        <div id="conn-status" data-i18n="ctrlConnecting">Đang kết nối tới Host...</div>
+        <div id="slot-grid" class="slot-grid"></div>
+    </section>
+
+    <!-- SCREEN 2: WAITING LOBBY -->
+    <section id="wait-screen" class="hidden">
+        <div class="wait-card">
+            <div id="wait-slot-badge" class="wait-slot-badge">P1</div>
+            <p id="wait-sub" class="wait-sub">Đã kết nối! Giữ màn hình điện thoại kín đáo — vai trò và nhiệm vụ mật sẽ hiện ở đây khi Host bấm <strong>BẮT ĐẦU</strong>.</p>
+            <button id="btn-leave-slot" class="tactile-btn" type="button" data-i18n="ctrlChangeSlot">Đổi Slot</button>
+        </div>
+    </section>
+
+    <!-- SCREEN 3: SPY / ASSASSIN PLAY -->
+    <section id="agent-screen" class="hidden">
+        <div class="ctrl-topbar">
+            <div class="ctrl-identity">
+                <canvas id="mini-portrait" width="72" height="72"></canvas>
+                <div>
+                    <div id="agent-name" style="font-size:13px;font-weight: 700;">Player 1</div>
+                    <span id="agent-role-pill" class="role-pill">ASSASSIN</span>
+                </div>
+            </div>
+            <span id="agent-status-pill" class="status-pill">IN CROWD</span>
+        </div>
+
+        <div class="mission-box">
+            <div class="mission-header">
+                <span data-i18n="ctrlSecretMissions">NHIỆM VỤ MẬT</span>
+                <span id="mission-count">0 / 3</span>
+            </div>
+            <div id="mission-list" class="mission-list"></div>
+            <div class="task-progress-wrap">
+                <div id="task-progress-fill" class="task-progress-fill"></div>
+            </div>
+        </div>
+
+        <div class="agent-controls">
+            <div id="joystick-zone" class="joystick-zone">
+                <div id="joystick-base" class="joystick-base">
+                    <div id="joystick-knob" class="joystick-knob"></div>
+                </div>
+            </div>
+
+            <div class="action-col">
+                <button id="btn-do-task" class="action-btn btn-task" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <span>DO TASK</span>
+                    <span id="task-btn-sub" class="sub">GIỮ 2.0S TẠI LANDMARK</span>
+                </button>
+
+                <button id="btn-strike" class="action-btn btn-strike" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/>
+                        <line x1="12" y1="3" x2="12" y2="7"/>
+                        <line x1="12" y1="17" x2="12" y2="21"/>
+                        <line x1="3" y1="12" x2="7" y2="12"/>
+                        <line x1="17" y1="12" x2="21" y2="12"/>
+                    </svg>
+                    <span>STRIKE</span>
+                    <span id="strike-btn-sub" class="sub">ÁM SÁT TẦM GẦN</span>
+                </button>
+
+                <button id="btn-smoke" class="action-btn btn-smoke" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M17.5 19H9a5 5 0 1 1 .9-9.9A6 6 0 0 1 21 12a4 4 0 0 1-3.5 7Z"/>
+                    </svg>
+                    <span>SMOKE</span>
+                    <span id="smoke-btn-sub" class="sub">CÒN 1 LẦN</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- SCREEN 4: SNIPER PLAY (MODE B) -->
+    <section id="sniper-screen" class="hidden">
+        <div class="ctrl-topbar">
+            <div class="ctrl-identity">
+                <span class="role-pill role-sniper">SNIPER</span>
+                <span id="sniper-name" style="font-size:13px;font-weight: 700;">Player 1</span>
+            </div>
+            <div class="sniper-stats">
+                <span id="sniper-ammo-pill" class="status-pill">ĐẠN: 2/2</span>
+                <span id="sniper-spies-pill" class="status-pill">SPIES: 1</span>
+                <span id="sniper-tasks-pill" class="status-pill">TASKS: 0/4</span>
+            </div>
+        </div>
+
+        <label class="sens-bar">
+            <span data-i18n="ctrlTrackpadSens">ĐỘ NHẠY TRACKPAD</span>
+            <input id="sniper-sens" type="range" min="0.6" max="2.6" step="0.1" value="1.5" />
+            <span id="sniper-sens-val">1.5x</span>
+        </label>
+
+        <div id="sniper-trackpad" class="trackpad">
+            <svg class="ui-icon trackpad-crosshair" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="8"/>
+                <line x1="12" y1="2" x2="12" y2="22"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+            </svg>
+            <span data-i18n="ctrlTrackpadHint">VUỐT ĐỂ DI CHUYỂN TÂM NGẮM TRÊN TV</span>
+        </div>
+
+        <div class="sniper-actions">
+            <button id="btn-sniper-shoot" class="action-btn btn-shoot" type="button">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                    <line x1="12" y1="2" x2="12" y2="6"/>
+                    <line x1="12" y1="18" x2="12" y2="22"/>
+                    <line x1="2" y1="12" x2="6" y2="12"/>
+                    <line x1="18" y1="12" x2="22" y2="12"/>
+                </svg>
+                <span>SHOOT</span>
+                <span id="shoot-btn-sub" class="sub">2 VIÊN</span>
+            </button>
+
+            <button id="btn-sniper-mark" class="action-btn btn-mark" type="button">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8" stroke-dasharray="4 3"/>
+                    <circle cx="12" cy="12" r="2"/>
+                </svg>
+                <span>MARK</span>
+                <span class="sub" data-i18n="ctrlMarkSub">NGHI NGỜ</span>
+            </button>
+
+            <button id="btn-sniper-zoom" class="action-btn btn-zoom" type="button">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    <line x1="11" y1="8" x2="11" y2="14"/>
+                    <line x1="8" y1="11" x2="14" y2="11"/>
+                </svg>
+                <span>ZOOM</span>
+                <span id="zoom-btn-sub" class="sub">1.5x OFF</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- 4-SECOND SECRET IDENTIFY OVERLAY -->
+    <div id="identify-overlay" class="hidden">
+        <div class="identify-card">
+            <div class="identify-title" data-i18n="ctrlIdentifyTitle">NHẬN DIỆN NHÂN VẬT CỦA BẠN</div>
+            <div class="identify-visuals">
+                <canvas id="identify-portrait" width="120" height="120"></canvas>
+                <canvas id="identify-minimap" width="240" height="135"></canvas>
+            </div>
+            <div class="identify-bar-wrap">
+                <div id="identify-bar-fill"></div>
+            </div>
+            <div class="identify-note" data-i18n="ctrlIdentifyNote">Ghi nhớ vị trí chấm đỏ và trang phục của bạn. Mini-map sẽ tự ẩn sau 4 giây để tránh bị nhìn trộm.</div>
+            <button id="btn-hide-identify" class="tactile-btn" type="button" data-i18n="ctrlIdentifyHide">Đã Nhớ — Ẩn Ngay</button>
+        </div>
+    </div>
+
+    <!-- MATCH END OVERLAY -->
+    <div id="result-overlay" class="hidden">
+        <div class="result-card">
+            <h2 id="result-title" class="result-title">TRẬN ĐẤU KẾT THÚC</h2>
+            <p id="result-sub" class="result-sub"></p>
+            <button id="btn-dismiss-result" class="tactile-btn" type="button" data-i18n="ctrlClose">Đóng</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { drawCharacter } from './js/character.js';
+        import { getLang, setLang, t } from './js/i18n.js';
+        import { getTaskDisplayLabel } from './js/mission.js';
+
+        const SLOT_COLORS = ['#0ea5e9', '#f59e0b', '#22c55e', '#ef4444', '#a855f7', '#ec4899'];
+
+        const params = new URLSearchParams(window.location.search);
+        const hostId = params.get('host') || 'local-room';
+
+        // DOM references
+        const slotScreen = document.getElementById('slot-screen');
+        const waitScreen = document.getElementById('wait-screen');
+        const agentScreen = document.getElementById('agent-screen');
+        const sniperScreen = document.getElementById('sniper-screen');
+        const connStatus = document.getElementById('conn-status');
+        const slotGrid = document.getElementById('slot-grid');
+        const waitSlotBadge = document.getElementById('wait-slot-badge');
+
+        const miniPortrait = document.getElementById('mini-portrait');
+        const agentNameEl = document.getElementById('agent-name');
+        const agentRolePill = document.getElementById('agent-role-pill');
+        const agentStatusPill = document.getElementById('agent-status-pill');
+        const missionListEl = document.getElementById('mission-list');
+        const missionCountEl = document.getElementById('mission-count');
+        const taskProgressFill = document.getElementById('task-progress-fill');
+
+        const btnDoTask = document.getElementById('btn-do-task');
+        const taskBtnSub = document.getElementById('task-btn-sub');
+        const btnStrike = document.getElementById('btn-strike');
+        const strikeBtnSub = document.getElementById('strike-btn-sub');
+        const btnSmoke = document.getElementById('btn-smoke');
+        const smokeBtnSub = document.getElementById('smoke-btn-sub');
+
+        const sniperNameEl = document.getElementById('sniper-name');
+        const sniperAmmoPill = document.getElementById('sniper-ammo-pill');
+        const sniperSpiesPill = document.getElementById('sniper-spies-pill');
+        const sniperTasksPill = document.getElementById('sniper-tasks-pill');
+        const sniperSensInput = document.getElementById('sniper-sens');
+        const sniperSensVal = document.getElementById('sniper-sens-val');
+        const sniperTrackpad = document.getElementById('sniper-trackpad');
+        const btnSniperShoot = document.getElementById('btn-sniper-shoot');
+        const shootBtnSub = document.getElementById('shoot-btn-sub');
+        const btnSniperMark = document.getElementById('btn-sniper-mark');
+        const btnSniperZoom = document.getElementById('btn-sniper-zoom');
+        const zoomBtnSub = document.getElementById('zoom-btn-sub');
+
+        const identifyOverlay = document.getElementById('identify-overlay');
+        const identifyPortrait = document.getElementById('identify-portrait');
+        const identifyMinimap = document.getElementById('identify-minimap');
+        const identifyBarFill = document.getElementById('identify-bar-fill');
+        const btnHideIdentify = document.getElementById('btn-hide-identify');
+
+        const resultOverlay = document.getElementById('result-overlay');
+        const resultTitle = document.getElementById('result-title');
+        const resultSub = document.getElementById('result-sub');
+        const btnDismissResult = document.getElementById('btn-dismiss-result');
+
+        // Controller state
+        let mySlot = null;
+        let myRole = null;
+        let myMode = 'assassin';
+        let activeTransport = null; // 'peer' | 'local'
+        let peer = null;
+        let peerConn = null;
+        let localChannel = null;
+        const localPeerId = 'local-' + Math.random().toString(36).slice(2, 10);
+        let identifyTimerId = null;
+
+        let lastMissionData = null;
+        let lastSniperData = null;
+        let lastSlotsData = { taken: [], meta: [] };
+
+        const ctrlLangSwitch = document.getElementById('ctrl-lang-switch');
+        const ctrlLangInput = document.getElementById('ctrl-lang-input');
+        const waitSubEl = document.getElementById('wait-sub');
+
+        function applyControllerLanguage() {
+            const lang = getLang();
+            document.documentElement.lang = lang;
+            if (ctrlLangSwitch) ctrlLangSwitch.dataset.lang = lang;
+            if (ctrlLangInput) ctrlLangInput.checked = lang === 'en';
+
+            document.querySelectorAll('[data-i18n]').forEach((el) => {
+                const key = el.getAttribute('data-i18n');
+                if (key) el.textContent = t(key);
+            });
+            if (waitSubEl) waitSubEl.innerHTML = t('ctrlWaitDesc');
+
+            if (activeTransport) {
+                connStatus.textContent = t('ctrlConnectedChoose');
+            }
+            if (lastSlotsData.meta.length > 0) {
+                renderSlotButtons(lastSlotsData.taken, lastSlotsData.meta);
+            }
+            if (lastMissionData) {
+                updateAgentHud(lastMissionData);
+            }
+            if (lastSniperData) {
+                updateSniperHud(lastSniperData);
+            }
+        }
+
+        if (ctrlLangInput) {
+            ctrlLangInput.addEventListener('change', () => {
+                setLang(ctrlLangInput.checked ? 'en' : 'vi');
+                applyControllerLanguage();
+            });
+        }
+
+        // Wake Lock helper
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try { await navigator.wakeLock.request('screen'); } catch (_) {}
+            }
+        }
+
+        function triggerHaptic(pattern) {
+            if (navigator.vibrate) {
+                try { navigator.vibrate(pattern); } catch (_) {}
+            }
+        }
+
+        function sendToHost(payload) {
+            if (activeTransport === 'peer' && peerConn && peerConn.open) {
+                peerConn.send(payload);
+            } else if (activeTransport === 'local' && localChannel) {
+                localChannel.postMessage({ from: localPeerId, to: 'host', payload });
+            }
+        }
+
+        function showOnlyScreen(screenEl) {
+            [slotScreen, waitScreen, agentScreen, sniperScreen].forEach((el) => el.classList.add('hidden'));
+            screenEl.classList.remove('hidden');
+        }
+
+        // ==================== CONNECTION (PEERJS + LOCAL BROADCASTCHANNEL) ====================
+        function initConnection() {
+            // 1. Same-browser BroadcastChannel (instant in local multi-tab testing or offline)
+            if (typeof window.BroadcastChannel !== 'undefined') {
+                localChannel = new window.BroadcastChannel(`hidden-crowd-${hostId}`);
+                localChannel.onmessage = (ev) => {
+                    const msg = ev.data;
+                    if (!msg || msg.to !== localPeerId || msg.from !== 'host') return;
+                    if (!activeTransport) {
+                        activeTransport = 'local';
+                        connStatus.textContent = t('ctrlConnectedChoose');
+                        slotGrid.classList.add('ready');
+                    }
+                    if (activeTransport === 'local') {
+                        handleHostMessage(msg.payload);
+                    }
+                };
+                localChannel.postMessage({ from: localPeerId, to: 'host', payload: { type: 'localHello' } });
+                window.addEventListener('beforeunload', () => {
+                    if (localChannel) {
+                        localChannel.postMessage({ from: localPeerId, to: 'host', payload: { type: 'localBye' } });
+                    }
+                });
+            }
+
+            // 2. PeerJS WebRTC (primary transport for real phones across LAN/Internet)
+            if (hostId !== 'local-room' && typeof window.Peer !== 'undefined') {
+                try {
+                    peer = new window.Peer();
+                    peer.on('open', () => {
+                        if (activeTransport === 'local') return;
+                        peerConn = peer.connect(hostId, { reliable: true });
+                        peerConn.on('open', () => {
+                            if (!activeTransport) {
+                                activeTransport = 'peer';
+                                connStatus.textContent = t('ctrlConnectedChoose');
+                                slotGrid.classList.add('ready');
+                            }
+                        });
+                        peerConn.on('data', (data) => {
+                            if (activeTransport === 'peer') {
+                                handleHostMessage(data);
+                            }
+                        });
+                        peerConn.on('close', () => {
+                            if (activeTransport === 'peer') {
+                                mySlot = null;
+                                connStatus.textContent = t('ctrlLostConn');
+                                slotGrid.classList.remove('ready');
+                                showOnlyScreen(slotScreen);
+                            }
+                        });
+                    });
+                    peer.on('error', () => {
+                        if (!activeTransport) {
+                            connStatus.textContent = t('ctrlWaitingHost');
+                        }
+                    });
+                } catch (_) {}
+            }
+        }
+
+        function handleHostMessage(data) {
+            if (!data || typeof data !== 'object') return;
+
+            if (data.type === 'langUpdate') {
+                if (data.lang === 'vi' || data.lang === 'en') {
+                    setLang(data.lang);
+                    applyControllerLanguage();
+                }
+            } else if (data.type === 'playersUpdate') {
+                if (data.lang === 'vi' || data.lang === 'en') {
+                    setLang(data.lang);
+                }
+                lastSlotsData = { taken: data.taken || [], meta: data.meta || [] };
+                applyControllerLanguage();
+                renderSlotButtons(lastSlotsData.taken, lastSlotsData.meta);
+            } else if (data.type === 'requestPlayerResponse') {
+                if (data.success) {
+                    mySlot = data.slot;
+                    document.documentElement.style.setProperty('--player-color', data.color || SLOT_COLORS[(mySlot - 1) % 6]);
+                    waitSlotBadge.textContent = `P${data.slot} — ${data.name}`;
+                    showOnlyScreen(waitScreen);
+                    requestWakeLock();
+                    triggerHaptic([30]);
+                } else {
+                    connStatus.textContent = data.message || 'Slot đã được chọn!';
+                }
+            } else if (data.type === 'privateRole') {
+                myMode = data.mode;
+                myRole = data.role;
+                resultOverlay.classList.add('hidden');
+                if (data.role === 'sniper') {
+                    sniperNameEl.textContent = data.name || `P${mySlot}`;
+                    showOnlyScreen(sniperScreen);
+                } else {
+                    agentNameEl.textContent = data.name || `P${mySlot}`;
+                    agentRolePill.textContent = data.role === 'spy' ? 'SPY' : 'ASSASSIN';
+                    agentRolePill.className = `role-pill role-${data.role}`;
+                    btnStrike.classList.toggle('hidden', data.mode !== 'assassin');
+                    if (data.appearance && typeof drawPortrait === 'function') {
+                        const mCtx = miniPortrait.getContext('2d');
+                        mCtx.clearRect(0, 0, miniPortrait.width, miniPortrait.height);
+                        drawPortrait(mCtx, data.appearance, miniPortrait.width / 2, miniPortrait.height / 2 + 2, 1.05);
+                    }
+                    renderMissionList(data.tasks || [], null);
+                    showOnlyScreen(agentScreen);
+                }
+            } else if (data.type === 'slotKicked') {
+                mySlot = null;
+                identifyOverlay.classList.add('hidden');
+                resultOverlay.classList.add('hidden');
+                showOnlyScreen(slotScreen);
+            } else if (data.type === 'spawnHint') {
+                showIdentifyPhase(data);
+            } else if (data.type === 'missionUpdate') {
+                updateAgentHud(data);
+            } else if (data.type === 'sniperUpdate') {
+                updateSniperHud(data);
+            } else if (data.type === 'haptic') {
+                triggerHaptic(data.pattern || [40]);
+            } else if (data.type === 'matchEnd') {
+                resultTitle.textContent = data.won ? t('ctrlVictory') : t('ctrlMatchOver');
+                resultTitle.className = `result-title ${data.won ? 'win' : 'lose'}`;
+                resultSub.textContent = `${data.title || ''} — ${data.subtitle || ''}`;
+                resultOverlay.classList.remove('hidden');
+            } else if (data.type === 'returnToLobby') {
+                identifyOverlay.classList.add('hidden');
+                resultOverlay.classList.add('hidden');
+                if (mySlot) showOnlyScreen(waitScreen);
+            }
+        }
+
+        function renderSlotButtons(taken, meta) {
+            slotGrid.innerHTML = '';
+            for (let i = 1; i <= 6; i++) {
+                const info = meta.find((m) => m.slot === i);
+                const color = info?.color || SLOT_COLORS[i - 1];
+                const isTaken = taken.includes(i) && mySlot !== i;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'slot-btn';
+                btn.style.borderTopColor = color;
+                btn.disabled = isTaken;
+                const safeName = String(info?.name || `Player ${i}`).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                btn.innerHTML = `<span>P${i}</span><span class="slot-name">${isTaken ? t('ctrlSlotTaken') : safeName}</span>`;
+                btn.addEventListener('click', () => {
+                    sendToHost({ type: 'requestPlayer', slot: i });
+                });
+                slotGrid.appendChild(btn);
+            }
+        }
+
+        // ==================== PHASE IDENTIFY (4 SECONDS) ====================
+        function showIdentifyPhase(data) {
+            // Draw big character portrait
+            const pCtx = identifyPortrait.getContext('2d');
+            pCtx.clearRect(0, 0, identifyPortrait.width, identifyPortrait.height);
+            drawCharacter(pCtx, {
+                x: identifyPortrait.width / 2,
+                y: identifyPortrait.height / 2,
+                angle: -Math.PI / 2,
+                speed: 0,
+                alive: true,
+                appearance: data.appearance
+            }, 0, { scale: 2.6 });
+
+            // Also draw compact portrait thumbnail in top bar
+            const mCtx = miniPortrait.getContext('2d');
+            mCtx.clearRect(0, 0, miniPortrait.width, miniPortrait.height);
+            drawCharacter(mCtx, {
+                x: miniPortrait.width / 2,
+                y: miniPortrait.height / 2,
+                angle: -Math.PI / 2,
+                speed: 0,
+                alive: true,
+                appearance: data.appearance
+            }, 0, { scale: 1.8 });
+
+            // Draw secret mini-map with spawn location beacon
+            const mapCtx = identifyMinimap.getContext('2d');
+            const mw = identifyMinimap.width;
+            const mh = identifyMinimap.height;
+            mapCtx.fillStyle = '#f2efe6';
+            mapCtx.fillRect(0, 0, mw, mh);
+
+            // Subtle border & landmark dots
+            mapCtx.strokeStyle = '#11141b';
+            mapCtx.lineWidth = 2;
+            mapCtx.strokeRect(4, 4, mw - 8, mh - 8);
+
+            for (const lm of (data.landmarks || [])) {
+                mapCtx.fillStyle = lm.color || '#94a3b8';
+                mapCtx.globalAlpha = 0.45;
+                mapCtx.beginPath();
+                mapCtx.arc(lm.xPct * mw, lm.yPct * mh, 7, 0, Math.PI * 2);
+                mapCtx.fill();
+            }
+            mapCtx.globalAlpha = 1;
+
+            // Player spawn beacon
+            const px = data.xPct * mw;
+            const py = data.yPct * mh;
+            mapCtx.strokeStyle = '#ef4444';
+            mapCtx.lineWidth = 3;
+            mapCtx.beginPath();
+            mapCtx.arc(px, py, 12, 0, Math.PI * 2);
+            mapCtx.stroke();
+
+            mapCtx.fillStyle = '#ef4444';
+            mapCtx.beginPath();
+            mapCtx.arc(px, py, 5, 0, Math.PI * 2);
+            mapCtx.fill();
+
+            identifyOverlay.classList.remove('hidden');
+
+            // Animate 4.0s countdown bar and auto-hide
+            const duration = data.durationMs || 4000;
+            const start = performance.now();
+            clearInterval(identifyTimerId);
+            identifyTimerId = setInterval(() => {
+                const elapsed = performance.now() - start;
+                const pct = Math.max(0, 1 - elapsed / duration);
+                identifyBarFill.style.width = `${pct * 100}%`;
+                if (elapsed >= duration) {
+                    clearInterval(identifyTimerId);
+                    identifyOverlay.classList.add('hidden');
+                }
+            }, 50);
+        }
+
+        btnHideIdentify.addEventListener('click', () => {
+            clearInterval(identifyTimerId);
+            identifyOverlay.classList.add('hidden');
+        });
+
+        // ==================== AGENT HUD UPDATES ====================
+        function renderMissionList(tasks, nearLandmarkId) {
+            missionListEl.innerHTML = '';
+            let doneCount = 0;
+            for (const tItem of tasks) {
+                if (tItem.done) doneCount++;
+                const isNear = !tItem.done && nearLandmarkId && tItem.landmarkId === nearLandmarkId;
+                const row = document.createElement('div');
+                row.className = `mission-item ${tItem.done ? 'done' : ''} ${isNear ? 'near' : ''}`;
+                const iconSvg = tItem.done
+                    ? `<svg class="ui-icon" style="width:15px;height:15px;color:#22c55e" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`
+                    : `<svg class="ui-icon" style="width:15px;height:15px;color:${isNear ? '#f59e0b' : '#9aa4b8'}" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>`;
+                const displayLabel = tTaskLabel(tItem);
+                row.innerHTML = `${iconSvg}<span>${displayLabel}</span>`;
+                missionListEl.appendChild(row);
+            }
+            missionCountEl.textContent = `${doneCount} / ${tasks.length}`;
+        }
+
+        function tTaskLabel(task) {
+            if (task.verbIndex !== undefined) {
+                return getTaskDisplayLabel(task, getLang());
+            }
+            return task.label || '';
+        }
+
+        function updateAgentHud(data) {
+            lastMissionData = data;
+            renderMissionList(data.tasks || [], data.nearLandmarkId);
+
+            // Progress bar
+            taskProgressFill.style.width = `${Math.round((data.progress || 0) * 100)}%`;
+
+            // Status pill
+            if (data.alive === false) {
+                agentStatusPill.textContent = t('ctrlStatusEliminated');
+                agentStatusPill.className = 'status-pill dead';
+            } else if (data.revealed) {
+                agentStatusPill.textContent = t('ctrlStatusExposed');
+                agentStatusPill.className = 'status-pill revealed';
+            } else {
+                agentStatusPill.textContent = t('ctrlStatusInCrowd');
+                agentStatusPill.className = 'status-pill';
+            }
+
+            // DO TASK button highlight when standing inside a required Landmark
+            const nearTarget = !!data.nearLandmarkId;
+            btnDoTask.classList.toggle('ready-near', nearTarget && data.alive !== false);
+            taskBtnSub.textContent = nearTarget ? t('ctrlDoTaskNear') : t('ctrlDoTaskFar');
+            btnDoTask.disabled = data.alive === false;
+
+            // STRIKE button cooldown
+            const cd = Number(data.strikeCooldown) || 0;
+            if (cd > 0) {
+                btnStrike.disabled = true;
+                strikeBtnSub.textContent = t('ctrlStrikeLock', { sec: cd.toFixed(1) });
+            } else {
+                btnStrike.disabled = data.alive === false;
+                strikeBtnSub.textContent = t('ctrlStrikeSub');
+            }
+
+            // SMOKE button
+            const smokeLeft = Number(data.smokeLeft) || 0;
+            btnSmoke.disabled = smokeLeft <= 0 || data.alive === false;
+            smokeBtnSub.textContent = smokeLeft > 0 ? t('ctrlSmokeLeft', { n: smokeLeft }) : t('ctrlSmokeEmpty');
+        }
+
+        // ==================== SNIPER HUD UPDATES ====================
+        function updateSniperHud(data) {
+            lastSniperData = data;
+            sniperAmmoPill.textContent = `${t('hudAmmo')}: ${data.ammoLeft}/${data.maxAmmo}`;
+            sniperSpiesPill.textContent = `${t('hudSpies')}: ${data.spiesAlive}`;
+            sniperTasksPill.textContent = `${t('hudTasks')}: ${data.tasksDone}/${data.tasksTotal}`;
+            shootBtnSub.textContent = t('ctrlBullets', { n: data.ammoLeft });
+            btnSniperShoot.disabled = data.ammoLeft <= 0;
+            btnSniperZoom.classList.toggle('active', !!data.zoomed);
+            zoomBtnSub.textContent = data.zoomed ? '1.5x ON' : '1.5x OFF';
+        }
+
+        // ==================== VIRTUAL 360 JOYSTICK ====================
+        const joyBase = document.getElementById('joystick-base');
+        const joyKnob = document.getElementById('joystick-knob');
+        const MAX_JOY_R = 46;
+        let joyPointerId = null;
+        let joyCenterX = 0;
+        let joyCenterY = 0;
+
+        function updateJoystick(clientX, clientY) {
+            const dx = clientX - joyCenterX;
+            const dy = clientY - joyCenterY;
+            const dist = Math.hypot(dx, dy);
+            const clamped = Math.min(dist, MAX_JOY_R);
+            const nx = dist > 0.01 ? dx / dist : 0;
+            const ny = dist > 0.01 ? dy / dist : 0;
+            const kx = nx * clamped;
+            const ky = ny * clamped;
+            joyKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+            sendToHost({
+                type: 'joystickVector',
+                vx: Number((kx / MAX_JOY_R).toFixed(3)),
+                vy: Number((ky / MAX_JOY_R).toFixed(3))
+            });
+        }
+
+        joyBase.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            joyPointerId = e.pointerId;
+            joyBase.setPointerCapture(e.pointerId);
+            const rect = joyBase.getBoundingClientRect();
+            joyCenterX = rect.left + rect.width / 2;
+            joyCenterY = rect.top + rect.height / 2;
+            updateJoystick(e.clientX, e.clientY);
+        });
+
+        joyBase.addEventListener('pointermove', (e) => {
+            if (e.pointerId !== joyPointerId) return;
+            e.preventDefault();
+            updateJoystick(e.clientX, e.clientY);
+        });
+
+        const releaseJoystick = (e) => {
+            if (e.pointerId !== joyPointerId) return;
+            joyPointerId = null;
+            joyKnob.style.transform = 'translate(0px, 0px)';
+            sendToHost({ type: 'joystickVector', vx: 0, vy: 0 });
+        };
+        joyBase.addEventListener('pointerup', releaseJoystick);
+        joyBase.addEventListener('pointercancel', releaseJoystick);
+
+        // ==================== AGENT ACTION BUTTONS ====================
+        const startTaskHold = (e) => {
+            e.preventDefault();
+            if (btnDoTask.disabled) return;
+            btnDoTask.classList.add('holding');
+            sendToHost({ type: 'taskHold', holding: true });
+        };
+        const stopTaskHold = (e) => {
+            e.preventDefault();
+            btnDoTask.classList.remove('holding');
+            sendToHost({ type: 'taskHold', holding: false });
+        };
+        btnDoTask.addEventListener('pointerdown', startTaskHold);
+        btnDoTask.addEventListener('pointerup', stopTaskHold);
+        btnDoTask.addEventListener('pointercancel', stopTaskHold);
+        btnDoTask.addEventListener('pointerleave', stopTaskHold);
+
+        btnStrike.addEventListener('click', () => {
+            if (btnStrike.disabled) return;
+            sendToHost({ type: 'action', action: 'strike' });
+        });
+
+        btnSmoke.addEventListener('click', () => {
+            if (btnSmoke.disabled) return;
+            sendToHost({ type: 'action', action: 'smoke' });
+        });
+
+        // ==================== SNIPER TRACKPAD & ACTIONS ====================
+        let sniperSens = 1.5;
+        sniperSensInput.addEventListener('input', () => {
+            sniperSens = Number(sniperSensInput.value) || 1.5;
+            sniperSensVal.textContent = `${sniperSens.toFixed(1)}x`;
+        });
+
+        let padPointerId = null;
+        let lastPadX = 0;
+        let lastPadY = 0;
+
+        sniperTrackpad.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            padPointerId = e.pointerId;
+            sniperTrackpad.setPointerCapture(e.pointerId);
+            lastPadX = e.clientX;
+            lastPadY = e.clientY;
+        });
+
+        sniperTrackpad.addEventListener('pointermove', (e) => {
+            if (e.pointerId !== padPointerId) return;
+            e.preventDefault();
+            const dx = (e.clientX - lastPadX) * sniperSens * 1.65;
+            const dy = (e.clientY - lastPadY) * sniperSens * 1.65;
+            lastPadX = e.clientX;
+            lastPadY = e.clientY;
+            if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
+                sendToHost({ type: 'sniperDelta', dx, dy });
+            }
+        });
+
+        const releasePad = (e) => {
+            if (e.pointerId !== padPointerId) return;
+            padPointerId = null;
+        };
+        sniperTrackpad.addEventListener('pointerup', releasePad);
+        sniperTrackpad.addEventListener('pointercancel', releasePad);
+
+        btnSniperShoot.addEventListener('click', () => {
+            if (btnSniperShoot.disabled) return;
+            sendToHost({ type: 'sniperAction', action: 'shoot' });
+        });
+
+        btnSniperMark.addEventListener('click', () => {
+            sendToHost({ type: 'sniperAction', action: 'mark' });
+        });
+
+        btnSniperZoom.addEventListener('click', () => {
+            sendToHost({ type: 'sniperAction', action: 'zoom' });
+        });
+
+        document.getElementById('btn-leave-slot').addEventListener('click', () => {
+            sendToHost({ type: 'leaveSlot' });
+            mySlot = null;
+            showOnlyScreen(slotScreen);
+        });
+
+        btnDismissResult.addEventListener('click', () => {
+            resultOverlay.classList.add('hidden');
+        });
+
+        // Boot
+        applyControllerLanguage();
+        initConnection();
+    </script>
+</body>
+</html>

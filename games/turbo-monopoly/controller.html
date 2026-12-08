@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>TURBO MONOPOLY | Smart Card Controller</title>
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --bg-cabinet: #1e222b;
+            --bg-panel: #272c38;
+            --bg-card: #303746;
+            --bg-input: #1b1f28;
+            --ink: #11141b;
+            --text-main: #f4f6fa;
+            --text-dim: #9aa4b8;
+            --accent-primary: #f59e0b;
+            --accent-primary-rim: #b45309;
+            --accent-green: #22c55e;
+            --accent-green-rim: #15803d;
+            --accent-red: #ef4444;
+            --accent-red-rim: #b91c1c;
+            --accent-blue: #0ea5e9;
+            --accent-blue-rim: #0369a1;
+            --player-color: #0ea5e9;
+        }
+
+        * {
+            box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            background: var(--bg-cabinet);
+            color: var(--text-main);
+            font-family: Arial, Helvetica, sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--bg-input);
+            border: 2px solid var(--ink);
+            border-radius: 999px;
+            padding: 2px 7px;
+            cursor: pointer;
+            font-family: Arial, Helvetica, sans-serif;
+            flex-shrink: 0;
+        }
+        .lang-switch input { display: none; }
+        .lang-label { font-size: 10px; font-weight: 700; color: var(--text-dim); }
+        .lang-label.active { color: var(--accent-primary); }
+        .lang-track {
+            position: relative;
+            width: 28px;
+            height: 15px;
+            background: var(--bg-card);
+            border: 1.5px solid var(--ink);
+            border-radius: 999px;
+        }
+        .lang-thumb {
+            position: absolute;
+            top: 1px;
+            left: 1px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            border: 1px solid var(--ink);
+            transition: transform 0.16s ease;
+        }
+        .lang-switch.is-en .lang-thumb { transform: translateX(13px); }
+
+        .ui-icon {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        /* ==================== SCREEN 1: SLOT SELECT ==================== */
+        #slot-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: radial-gradient(circle at 50% 10%, #2a303d 0%, var(--bg-cabinet) 75%);
+            overflow-y: auto;
+        }
+
+        .ctrl-title {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-shadow: 0 3px 0 var(--ink);
+        }
+        .ctrl-title span { color: var(--accent-primary); }
+
+        #conn-status {
+            margin: 8px 0 14px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fbbf24;
+            text-align: center;
+        }
+
+        .name-input-wrap {
+            width: 100%;
+            max-width: 440px;
+            margin-bottom: 14px;
+        }
+        .name-input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 2.5px solid var(--ink);
+            border-radius: 10px;
+            padding: 10px 12px;
+            color: var(--text-main);
+            font-size: 15px;
+            font-weight: 700;
+            outline: none;
+        }
+        .name-input:focus { border-color: var(--accent-primary); }
+
+        .slot-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 11px;
+            width: 100%;
+            max-width: 440px;
+            opacity: 0.45;
+            pointer-events: none;
+        }
+        .slot-grid.ready {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .slot-btn {
+            background: var(--bg-card);
+            color: #ffffff;
+            border: 2.5px solid var(--ink);
+            border-top-width: 6px;
+            border-radius: 13px;
+            box-shadow: 0 5px 0 var(--ink);
+            padding: 14px 10px;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .slot-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--ink);
+        }
+        .slot-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .slot-btn .slot-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-dim);
+        }
+
+        /* ==================== SCREEN 2: SMART CARD CONTROLLER ==================== */
+        #controller-screen {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            min-height: 0;
+        }
+        #controller-screen.active { display: flex; }
+
+        .top-header {
+            background: var(--bg-panel);
+            border-bottom: 2.5px solid var(--ink);
+            border-top: 5px solid var(--player-color);
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .hdr-left {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+        }
+        .hdr-badge {
+            background: var(--player-color);
+            color: #ffffff;
+            border: 2px solid var(--ink);
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .hdr-name {
+            font-size: 15px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .hdr-stats {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .stat-pill {
+            background: var(--bg-input);
+            border: 2px solid var(--ink);
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-size: 13px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .stat-pill.cash { color: #4ade80; min-width: 68px; }
+        .stat-pill.meta { color: var(--text-dim); font-size: 11.5px; min-width: 96px; }
+
+        /* MAIN DYNAMIC BODY */
+        .ctrl-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* BOTTOM TAB BAR */
+        .bottom-nav {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+            background: var(--bg-panel);
+            border-top: 2.5px solid var(--ink);
+            flex-shrink: 0;
+        }
+        .nav-btn {
+            background: var(--bg-card);
+            color: var(--text-dim);
+            border: 2px solid var(--ink);
+            box-shadow: 0 3px 0 var(--ink);
+            border-radius: 10px;
+            padding: 8px 4px;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+        }
+        .nav-btn.active {
+            background: var(--accent-primary);
+            color: #1f1403;
+        }
+        .nav-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 var(--ink);
+        }
+
+        /* TACTILE 3D ACTION BUTTONS */
+        .tbtn {
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 16px;
+            border-radius: 13px;
+            border: 2.5px solid var(--ink);
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #ffffff;
+            transition: transform 0.08s, box-shadow 0.08s;
+        }
+        .tbtn:active:not(:disabled) { transform: translateY(3px); }
+        .tbtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .tbtn-amber { background: var(--accent-primary); color: #1f1403; box-shadow: 0 5px 0 var(--accent-primary-rim), 0 6px 0 var(--ink); }
+        .tbtn-green { background: var(--accent-green); color: #052610; box-shadow: 0 5px 0 var(--accent-green-rim), 0 6px 0 var(--ink); }
+        .tbtn-blue  { background: var(--accent-blue); color: #041d2e; box-shadow: 0 5px 0 var(--accent-blue-rim), 0 6px 0 var(--ink); }
+        .tbtn-red   { background: var(--accent-red); color: #ffffff; box-shadow: 0 5px 0 var(--accent-red-rim), 0 6px 0 var(--ink); }
+        .tbtn-dark  { background: var(--bg-card); color: #ffffff; box-shadow: 0 4px 0 var(--ink); }
+
+        .roll-mega-btn {
+            padding: 30px 18px;
+            font-size: 23px;
+            border-radius: 18px;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .roll-mega-btn .ui-icon { width: 42px; height: 42px; }
+
+        .card-box {
+            background: var(--bg-panel);
+            border: 2.5px solid var(--ink);
+            border-radius: 14px;
+            box-shadow: 0 5px 0 var(--ink);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card-banner {
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid var(--ink);
+            font-size: 14px;
+            font-weight: 700;
+            background: var(--bg-card);
+        }
+
+        .timer-pill {
+            display: inline-block;
+            background: var(--accent-primary);
+            color: #1f1403;
+            border: 2px solid var(--ink);
+            border-radius: 8px;
+            padding: 3px 10px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .prop-header-band {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 2px solid var(--ink);
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .rent-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .rent-cell {
+            background: var(--bg-input);
+            border: 1.5px solid var(--ink);
+            border-radius: 7px;
+            padding: 6px;
+            text-align: center;
+        }
+        .rent-cell span { display: block; font-size: 10px; color: var(--text-dim); }
+
+        /* Blind Auction */
+        .bid-display {
+            background: var(--bg-input);
+            border: 2.5px solid var(--ink);
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+            font-size: 32px;
+            font-weight: 700;
+            color: #4ade80;
+        }
+        .bid-inc-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 7px;
+        }
+        .bid-inc-row .tbtn {
+            padding: 11px 6px;
+            font-size: 13px;
+        }
+
+        /* Asset & Secret Card Lists */
+        .item-row {
+            background: var(--bg-card);
+            border: 2px solid var(--ink);
+            border-left-width: 7px;
+            border-radius: 11px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .item-title { font-size: 15px; font-weight: 700; }
+        .item-sub { font-size: 12px; font-weight: 700; color: var(--text-dim); }
+        .item-actions {
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+        .item-actions .tbtn {
+            flex: 1;
+            padding: 8px 10px;
+            font-size: 12px;
+            border-radius: 9px;
+        }
+
+        /* Trade Form */
+        .field-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+        }
+        .ctrl-select, .ctrl-input {
+            width: 100%;
+            background: var(--bg-input);
+            color: var(--text-main);
+            border: 2px solid var(--ink);
+            border-radius: 9px;
+            padding: 9px 10px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .chip-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .prop-chip {
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 2px solid var(--ink);
+            background: var(--bg-input);
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .prop-chip.selected {
+            background: var(--accent-primary);
+            color: #1f1403;
+        }
+
+        /* Incoming Trade Popup */
+        .trade-popup {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            background: rgba(15, 18, 25, 0.86);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .trade-popup.open { display: flex; }
+        .trade-popup-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--bg-panel);
+            border: 3px solid var(--ink);
+            border-radius: 16px;
+            box-shadow: 0 7px 0 var(--ink);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* ==================== 3D DICE TRAY (TABLETOP ARCADE) ==================== */
+        .dice-tray-3d {
+            width: 100%;
+            height: 215px;
+            background: #f2efe6;
+            border: 3px solid var(--ink);
+            border-radius: 16px;
+            box-shadow: inset 0 6px 0 rgba(17, 20, 27, 0.12), 0 5px 0 var(--ink);
+            position: relative;
+            overflow: hidden;
+            touch-action: none;
+            cursor: grab;
+        }
+        .dice-tray-3d.is-dragging {
+            cursor: grabbing;
+            background: #eae4d4;
+        }
+        .dice-tray-inner {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background-image: radial-gradient(rgba(17, 20, 27, 0.08) 1.2px, transparent 1.2px);
+            background-size: 20px 20px;
+        }
+        .dice-scene {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 44px;
+            perspective: 560px;
+            margin-bottom: 14px;
+        }
+        .die-slot {
+            width: 64px;
+            height: 64px;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+        .die-shadow {
+            position: absolute;
+            left: 5px;
+            bottom: -16px;
+            width: 54px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--ink);
+            opacity: 0.28;
+            filter: blur(4px);
+            pointer-events: none;
+        }
+        .die-cube {
+            width: 64px;
+            height: 64px;
+            position: relative;
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+        .die-face {
+            position: absolute;
+            inset: 0;
+            background: #ffffff;
+            border: 2.5px solid var(--ink);
+            border-radius: 11px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            padding: 8px;
+            gap: 2px;
+            align-items: center;
+            justify-items: center;
+            backface-visibility: hidden;
+            box-shadow: inset 0 -3px 0 rgba(17, 20, 27, 0.08);
+        }
+        .face-1 { transform: rotateY(0deg) translateZ(32px); }
+        .face-6 { transform: rotateY(180deg) translateZ(32px); }
+        .face-2 { transform: rotateY(90deg) translateZ(32px); }
+        .face-5 { transform: rotateY(-90deg) translateZ(32px); }
+        .face-3 { transform: rotateX(90deg) translateZ(32px); }
+        .face-4 { transform: rotateX(-90deg) translateZ(32px); }
+
+        .die-pip {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: var(--ink);
+            display: block;
+        }
+        .die-pip.pip-red {
+            background: #ef4444;
+            width: 13px;
+            height: 13px;
+        }
+        .dice-result-badge {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.85);
+            background: var(--accent-primary);
+            color: #1f1403;
+            border: 2px solid var(--ink);
+            box-shadow: 0 3px 0 var(--ink);
+            border-radius: 9px;
+            padding: 4px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.16s, transform 0.16s;
+        }
+        .dice-result-badge.visible {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+        .dice-swipe-hint {
+            position: absolute;
+            bottom: 8px;
+            left: 10px;
+            right: 10px;
+            text-align: center;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #334155;
+            pointer-events: none;
+        }
+        .gyro-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .gyro-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 7px;
+            border: 1.5px solid var(--ink);
+            background: var(--bg-input);
+            color: var(--text-dim);
+        }
+        .gyro-pill.active {
+            background: #1c3a28;
+            border-color: var(--accent-green);
+            color: #4ade80;
+        }
+        .gyro-perm-btn {
+            background: var(--accent-blue);
+            color: #041d2e;
+            border: 2px solid var(--ink);
+            box-shadow: 0 2px 0 var(--ink);
+            border-radius: 7px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SCREEN 1: SLOT SELECT -->
+    <section id="slot-screen">
+        <h1 class="ctrl-title">TURBO <span>MONOPOLY</span></h1>
+        <p id="conn-status">Đang kết nối tới màn hình lớn (TV)...</p>
+        <div class="name-input-wrap">
+            <input id="player-name-input" class="name-input" type="text" maxlength="16" placeholder="Nhập tên của bạn (tuỳ chọn)..." />
+        </div>
+        <div id="slot-grid" class="slot-grid"></div>
+    </section>
+
+    <!-- SCREEN 2: SMART CARD CONTROLLER -->
+    <section id="controller-screen">
+        <header class="top-header">
+            <div class="hdr-left">
+                <span id="hdr-badge" class="hdr-badge">P1</span>
+                <span id="hdr-name" class="hdr-name">Người chơi 1</span>
+            </div>
+            <div class="hdr-stats">
+                <span id="hdr-cash" class="stat-pill cash">$1500</span>
+                <span id="hdr-meta" class="stat-pill meta">0 đất • 1 thẻ</span>
+                <label class="lang-switch" id="ctrl-lang-switch" title="VI / EN">
+                    <input type="checkbox" id="ctrl-lang-input" />
+                    <span class="lang-label lang-vi active">VI</span>
+                    <span class="lang-track"><span class="lang-thumb"></span></span>
+                    <span class="lang-label lang-en">EN</span>
+                </label>
+            </div>
+        </header>
+
+        <main id="ctrl-body" class="ctrl-body"></main>
+
+        <nav class="bottom-nav">
+            <button class="nav-btn active" data-tab="action" type="button">
+                <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/></svg>
+                <span id="nav-action-txt">Hành động</span>
+            </button>
+            <button class="nav-btn" data-tab="assets" type="button">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+                <span id="nav-assets-txt">Sổ đỏ</span>
+            </button>
+            <button class="nav-btn" data-tab="cards" type="button">
+                <svg class="ui-icon" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+                <span id="nav-cards-txt">Thẻ mật</span>
+            </button>
+            <button class="nav-btn" data-tab="trade" type="button">
+                <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                <span id="nav-trade-txt">Giao dịch</span>
+            </button>
+        </nav>
+    </section>
+
+    <!-- INCOMING TRADE MODAL -->
+    <div id="trade-popup" class="trade-popup">
+        <div class="trade-popup-card">
+            <h3 style="text-align:center;color:#f59e0b;font-size:18px;font-weight: 700;">ĐỀ NGHỊ GIAO DỊCH</h3>
+            <div id="trade-popup-body" style="font-size:14px;font-weight:700;line-height:1.5;"></div>
+            <div style="display:flex;gap:10px;">
+                <button id="btn-trade-accept" class="tbtn tbtn-green" type="button">ĐỒNG Ý</button>
+                <button id="btn-trade-decline" class="tbtn tbtn-red" type="button">TỪ CHỐI</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { Dice3DController } from './js/dice-3d.js';
+
+        const params = new URLSearchParams(window.location.search);
+        const hostId = params.get('host');
+
+        const slotScreen = document.getElementById('slot-screen');
+        const ctrlScreen = document.getElementById('controller-screen');
+        const connStatusEl = document.getElementById('conn-status');
+        const slotGridEl = document.getElementById('slot-grid');
+        const nameInputEl = document.getElementById('player-name-input');
+        const ctrlBodyEl = document.getElementById('ctrl-body');
+        const hdrBadgeEl = document.getElementById('hdr-badge');
+        const hdrNameEl = document.getElementById('hdr-name');
+        const hdrCashEl = document.getElementById('hdr-cash');
+        const hdrMetaEl = document.getElementById('hdr-meta');
+        const tradePopupEl = document.getElementById('trade-popup');
+        const tradePopupBodyEl = document.getElementById('trade-popup-body');
+
+        let peer = null;
+        let conn = null;
+        let mySlot = null;
+        let myColor = '#0ea5e9';
+        let myName = '';
+        let activeTab = 'action';
+        let lastSync = null;
+        let currentBid = 0;
+        let auctionTileId = null;
+        let wakeLock = null;
+        let lastRolledKey = '';
+
+        // Trade draft state
+        let tradeTargetSlot = null;
+        let tradeOfferTiles = new Set();
+        let tradeRequestTiles = new Set();
+        let tradeOfferCash = 0;
+        let tradeRequestCash = 0;
+        let lang = localStorage.getItem('turbo_monopoly_lang') || 'vi';
+
+        const L = {
+            vi: {
+                navAction: 'Hành động', navAssets: 'Sổ đỏ', navCards: 'Thẻ mật', navTrade: 'Giao dịch',
+                meta: (p, c) => `${p} đất • ${c} thẻ`,
+                yourTurn: 'TỚI LƯỢT BẠN!', rollingTitle: 'ĐANG TUNG XÚC XẮC...', roll: 'TUNG XÚC XẮC',
+                hintGyro: 'Lắc điện thoại hoặc vuốt trên khay 3D để tung',
+                hintSwipe: 'Vuốt lên trên khay 3D để tung xúc xắc',
+                gyroOn: 'GYRO: BẬT', gyroOff: 'VUỐT 3D', enableGyro: 'Bật Gyro',
+                diceResult: (a, b) => `${a} + ${b} = ${a + b}${a === b ? ' (ĐÔI!)' : ''}`,
+                buyTitle: 'QUYẾT ĐỊNH MUA ĐẤT', buyNow: (p) => `MUA NGAY ($${p})`, toAuction: 'ĐƯA RA ĐẤU GIÁ KÍN',
+                aucTitle: 'ĐẤU GIÁ KÍN:', lockBid: (b) => `CHỐT GIÁ KÍN ($${b})`, passBid: 'BỎ QUA',
+                endTurn: 'KẾT THÚC LƯỢT', rollAgain: 'TUNG TIẾP (XÚC XẮC ĐÔI!)',
+                waitTurn: 'Đang tới lượt', waitHint: 'Trong lúc chờ, bạn có thể xem Sổ đỏ, kiểm tra Thẻ mật hoặc gửi đề nghị Giao dịch ở thanh bên dưới.'
+            },
+            en: {
+                navAction: 'Action', navAssets: 'Deeds', navCards: 'Cards', navTrade: 'Trade',
+                meta: (p, c) => `${p} deeds • ${c} cards`,
+                yourTurn: 'YOUR TURN!', rollingTitle: 'ROLLING DICE...', roll: 'ROLL DICE',
+                hintGyro: 'Shake phone or swipe the 3D tray to roll',
+                hintSwipe: 'Swipe up on the 3D tray to roll dice',
+                gyroOn: 'GYRO: ON', gyroOff: '3D SWIPE', enableGyro: 'Enable Gyro',
+                diceResult: (a, b) => `${a} + ${b} = ${a + b}${a === b ? ' (DOUBLES!)' : ''}`,
+                buyTitle: 'BUY OR AUCTION', buyNow: (p) => `BUY NOW ($${p})`, toAuction: 'SEND TO BLIND AUCTION',
+                aucTitle: 'BLIND AUCTION:', lockBid: (b) => `LOCK SECRET BID ($${b})`, passBid: 'PASS',
+                endTurn: 'END TURN', rollAgain: 'ROLL AGAIN (DOUBLES!)',
+                waitTurn: 'Current turn:', waitHint: 'While waiting, open Deeds, Secret Cards, or Trade using the bottom tabs.'
+            }
+        };
+        const tr = (k, ...a) => {
+            const v = (L[lang] || L.vi)[k];
+            return typeof v === 'function' ? v(...a) : (v ?? k);
+        };
+
+        function applyCtrlLang(nextLang) {
+            lang = nextLang === 'en' ? 'en' : 'vi';
+            try { localStorage.setItem('turbo_monopoly_lang', lang); } catch (_) {}
+            const isEn = lang === 'en';
+            const sw = document.getElementById('ctrl-lang-switch');
+            const cb = document.getElementById('ctrl-lang-input');
+            if (sw) {
+                sw.classList.toggle('is-en', isEn);
+                sw.querySelector('.lang-vi')?.classList.toggle('active', !isEn);
+                sw.querySelector('.lang-en')?.classList.toggle('active', isEn);
+            }
+            if (cb) cb.checked = isEn;
+            document.getElementById('nav-action-txt').textContent = tr('navAction');
+            document.getElementById('nav-assets-txt').textContent = tr('navAssets');
+            document.getElementById('nav-cards-txt').textContent = tr('navCards');
+            document.getElementById('nav-trade-txt').textContent = tr('navTrade');
+            updateHeader();
+            renderCurrentTab();
+        }
+        document.getElementById('ctrl-lang-input').addEventListener('change', (e) => {
+            applyCtrlLang(e.target.checked ? 'en' : 'vi');
+        });
+
+        // Request Wake Lock to keep phone screen awake during party
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (_) {}
+        }
+
+        function vibrate(pattern) {
+            try {
+                if (navigator.vibrate) navigator.vibrate(pattern);
+            } catch (_) {}
+        }
+
+        const dice3d = new Dice3DController({
+            onTriggerRoll: ({ method, dirX, dirY }) => {
+                send({ type: 'rollDice', method, dirX, dirY });
+            },
+            onHaptic: (pattern) => vibrate(pattern),
+            onGyroStatusChange: () => {
+                updateRollViewLabelsInPlace();
+            }
+        });
+
+        function updateRollViewLabelsInPlace() {
+            const viewEl = document.getElementById('dice-3d-view');
+            if (!viewEl || !lastSync) return;
+            const status = dice3d.getSensorStatus();
+            const hint = status === 'active' ? tr('hintGyro') : tr('hintSwipe');
+            dice3d.setHintText(hint);
+
+            const pill = document.getElementById('gyro-status-pill');
+            if (pill) {
+                pill.textContent = status === 'active' ? tr('gyroOn') : tr('gyroOff');
+                pill.classList.toggle('active', status === 'active');
+            }
+            const permBtn = document.getElementById('btn-enable-gyro');
+            if (permBtn) {
+                permBtn.style.display = status === 'needs_permission' ? 'inline-block' : 'none';
+                permBtn.textContent = tr('enableGyro');
+            }
+            const heading = document.getElementById('roll-heading');
+            if (heading) {
+                heading.textContent = lastSync.view === 'MY_TURN_ROLLING' ? tr('rollingTitle') : tr('yourTurn');
+            }
+            const rollBtn = document.getElementById('btn-roll-dice');
+            if (rollBtn) {
+                rollBtn.textContent = tr('roll');
+                rollBtn.disabled = lastSync.view === 'MY_TURN_ROLLING';
+            }
+        }
+
+        function send(obj) {
+            if (conn && conn.open) conn.send(obj);
+        }
+
+        function initPeer() {
+            if (!hostId) {
+                connStatusEl.textContent = 'Thiếu mã Host! Hãy quét mã QR từ màn hình lớn.';
+                return;
+            }
+            if (typeof window.Peer === 'undefined') {
+                connStatusEl.textContent = 'Không tải được PeerJS.';
+                return;
+            }
+
+            peer = new window.Peer();
+            peer.on('open', () => {
+                connStatusEl.textContent = 'Đang kết nối tới bàn cờ...';
+                conn = peer.connect(hostId, { reliable: true });
+
+                conn.on('open', () => {
+                    connStatusEl.textContent = 'Đã kết nối! Chọn vị trí của bạn (P1–P6):';
+                    slotGridEl.classList.add('ready');
+                });
+
+                conn.on('data', handleHostMessage);
+                conn.on('close', () => {
+                    connStatusEl.textContent = 'Mất kết nối với màn hình lớn. Hãy tải lại trang.';
+                    slotGridEl.classList.remove('ready');
+                });
+            });
+            peer.on('error', (err) => {
+                connStatusEl.textContent = `Lỗi kết nối: ${err.type || 'network'}`;
+            });
+        }
+
+        function handleHostMessage(data) {
+            if (!data || typeof data !== 'object') return;
+
+            if (data.type === 'setLang') {
+                applyCtrlLang(data.lang);
+            } else if (data.type === 'playersUpdate') {
+                if (data.lang) applyCtrlLang(data.lang);
+                renderSlotPicker(data.meta || [], data.taken || []);
+            } else if (data.type === 'requestPlayerResponse') {
+                if (data.success) {
+                    mySlot = data.slot;
+                    myName = data.name;
+                    myColor = data.color || '#0ea5e9';
+                    document.documentElement.style.setProperty('--player-color', myColor);
+                    hdrBadgeEl.textContent = `P${mySlot}`;
+                    hdrNameEl.textContent = myName;
+                    slotScreen.style.display = 'none';
+                    ctrlScreen.classList.add('active');
+                    requestWakeLock();
+                    vibrate([40, 30, 60]);
+                } else {
+                    connStatusEl.textContent = data.message || 'Không thể chọn vị trí này!';
+                }
+            } else if (data.type === 'haptic') {
+                vibrate(data.pattern || [50, 30, 80]);
+            } else if (data.type === 'auctionStart') {
+                auctionTileId = data.tile?.id;
+                currentBid = data.minBid || 20;
+                activeTab = 'action';
+                updateNavTabs();
+                vibrate([80, 40, 80]);
+            } else if (data.type === 'syncPlayer') {
+                const prevView = lastSync ? lastSync.view : null;
+                lastSync = data;
+
+                // Auto-switch to Action tab when urgent state arrives
+                if (
+                    data.view !== prevView &&
+                    ['MY_TURN_ROLL', 'MY_TURN_ROLLING', 'BUY_OR_AUCTION', 'BLIND_AUCTION', 'PAY_RENT_PROMPT', 'GAME_OVER'].includes(data.view)
+                ) {
+                    activeTab = 'action';
+                    updateNavTabs();
+                }
+
+                // Reset default auction bid when new auction starts
+                if (data.view === 'BLIND_AUCTION' && data.context?.auction?.tile?.id !== auctionTileId) {
+                    auctionTileId = data.context.auction.tile.id;
+                    currentBid = data.context.auction.minBid || 20;
+                }
+
+                updateHeader();
+                renderTradePopup();
+                // Avoid wiping inputs/selects every 1s on Trade or Cards tabs unless underlying data changed
+                if (activeTab === 'trade' || activeTab === 'cards') {
+                    const sig = activeTab === 'trade'
+                        ? JSON.stringify({
+                            cash: data.cash,
+                            props: (data.properties || []).map((p) => `${p.id}:${p.houses}`),
+                            others: (data.context?.otherPlayers || []).map((o) => `${o.slot}:${o.cash}:${o.properties.length}`),
+                            out: data.context?.outgoingTrade?.id || null
+                        })
+                        : JSON.stringify({
+                            cards: (data.secretCards || []).map((c) => c.id),
+                            canUse: data.context?.isMyTurn && (data.context?.state === 'TURN_START' || data.context?.state === 'TURN_MANAGE'),
+                            others: (data.context?.otherPlayers || []).map((o) => `${o.slot}:${o.properties.length}`)
+                        });
+                    if (sig !== window.__lastTabDataSig) {
+                        window.__lastTabDataSig = sig;
+                        renderCurrentTab();
+                    }
+                } else {
+                    window.__lastTabDataSig = '';
+                    renderCurrentTab();
+                }
+            }
+        }
+
+        function renderSlotPicker(meta, taken) {
+            slotGridEl.innerHTML = '';
+            const list = meta.length ? meta : [1, 2, 3, 4, 5, 6].map((s) => ({ slot: s, name: `Người chơi ${s}`, color: '#0ea5e9' }));
+            for (const item of list) {
+                const isTaken = taken.includes(item.slot);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'slot-btn';
+                btn.style.borderTopColor = item.color;
+                btn.disabled = isTaken;
+                btn.innerHTML = `
+                    <span>P${item.slot}</span>
+                    <span class="slot-name">${isTaken ? 'ĐÃ CÓ NGƯỜI' : escapeHtml(item.name)}</span>
+                `;
+                btn.onclick = () => {
+                    send({
+                        type: 'requestPlayer',
+                        slot: item.slot,
+                        playerName: nameInputEl.value.trim()
+                    });
+                };
+                slotGridEl.appendChild(btn);
+            }
+        }
+
+        function updateHeader() {
+            if (!lastSync) return;
+            hdrCashEl.textContent = `$${lastSync.cash}`;
+            hdrMetaEl.textContent = tr('meta', lastSync.properties.length, lastSync.secretCards.length);
+        }
+
+        function renderTradePopup() {
+            const tr = lastSync?.context?.incomingTrade;
+            if (!tr) {
+                tradePopupEl.classList.remove('open');
+                return;
+            }
+            const offerDesc = [
+                tr.offerCash > 0 ? `$${tr.offerCash}` : '',
+                tr.offerTileNames.length ? tr.offerTileNames.join(', ') : ''
+            ].filter(Boolean).join(' + ') || 'Không có';
+            const reqDesc = [
+                tr.requestCash > 0 ? `$${tr.requestCash}` : '',
+                tr.requestTileNames.length ? tr.requestTileNames.join(', ') : ''
+            ].filter(Boolean).join(' + ') || 'Không có';
+
+            tradePopupBodyEl.innerHTML = `
+                <p><strong>${escapeHtml(tr.fromName)}</strong> muốn giao dịch với bạn:</p>
+                <p style="margin-top:8px;color:#4ade80;">Bạn nhận: ${escapeHtml(offerDesc)}</p>
+                <p style="margin-top:4px;color:#fca5a5;">Bạn đưa: ${escapeHtml(reqDesc)}</p>
+            `;
+            tradePopupEl.classList.add('open');
+        }
+
+        document.getElementById('btn-trade-accept').onclick = () => {
+            send({ type: 'tradeAction', subType: 'accept' });
+            tradePopupEl.classList.remove('open');
+        };
+        document.getElementById('btn-trade-decline').onclick = () => {
+            send({ type: 'tradeAction', subType: 'decline' });
+            tradePopupEl.classList.remove('open');
+        };
+
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeTab = btn.dataset.tab;
+                updateNavTabs();
+                renderCurrentTab();
+            });
+        });
+
+        function updateNavTabs() {
+            document.querySelectorAll('.nav-btn').forEach((btn) => {
+                btn.classList.toggle('active', btn.dataset.tab === activeTab);
+            });
+        }
+
+        function renderCurrentTab() {
+            if (!lastSync) {
+                dice3d.unmount();
+                ctrlBodyEl.innerHTML = `<div class="card-box"><div class="card-banner">Đang chờ màn hình lớn bắt đầu ván đấu...</div></div>`;
+                return;
+            }
+            if (activeTab === 'action') renderActionView();
+            else {
+                dice3d.unmount();
+                if (activeTab === 'assets') renderAssetsView();
+                else if (activeTab === 'cards') renderSecretCardsView();
+                else if (activeTab === 'trade') renderTradeView();
+            }
+        }
+
+        function renderActionView() {
+            const v = lastSync.view;
+            const ctx = lastSync.context || {};
+
+            if (v !== 'MY_TURN_ROLL' && v !== 'MY_TURN_ROLLING') {
+                dice3d.unmount();
+                lastRolledKey = '';
+            }
+
+            if (v === 'LOBBY') {
+                ctrlBodyEl.innerHTML = `
+                    <div class="card-box">
+                        <div class="card-banner">Sẵn sàng trên bàn cờ! Chờ Host bấm BẮT ĐẦU VÁN ĐẤU.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (v === 'GAME_OVER') {
+                const rows = (ctx.rankings || [])
+                    .map((r) => `<div class="item-row" style="border-left-color:${r.isMe ? '#f59e0b' : '#475569'}"><div class="item-top"><span class="item-title">#${r.rank} ${escapeHtml(r.name)}</span><span style="color:#4ade80;font-weight: 700;">$${r.total}</span></div></div>`)
+                    .join('');
+                ctrlBodyEl.innerHTML = `
+                    <div class="card-box">
+                        <div class="card-banner" style="color:#f59e0b;">TRẬN ĐẤU KẾT THÚC</div>
+                        ${rows}
+                    </div>
+                `;
+                return;
+            }
+
+            if (v === 'BANKRUPT') {
+                ctrlBodyEl.innerHTML = `<div class="card-box"><div class="card-banner" style="color:#ef4444;">BẠN ĐÃ PHÁ SẢN — Xem diễn biến trên màn hình lớn!</div></div>`;
+                return;
+            }
+
+            if (v === 'MY_TURN_ROLL' || v === 'MY_TURN_ROLLING') {
+                let viewEl = document.getElementById('dice-3d-view');
+                if (!viewEl) {
+                    ctrlBodyEl.innerHTML = `
+                        <div class="card-box" id="dice-3d-view">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <strong id="roll-heading" style="font-size:16px;color:#f59e0b;"></strong>
+                                <div class="gyro-row">
+                                    <button id="btn-enable-gyro" class="gyro-perm-btn" type="button" style="display:none;"></button>
+                                    <span id="gyro-status-pill" class="gyro-pill"></span>
+                                    <span id="roll-timer-pill" class="timer-pill"></span>
+                                </div>
+                            </div>
+                            <div id="jail-banner-slot"></div>
+                            <div id="dice-3d-mount"></div>
+                            <button id="btn-roll-dice" class="tbtn tbtn-amber" type="button"></button>
+                            <div id="jail-bail-slot"></div>
+                        </div>
+                    `;
+                    dice3d.mount(document.getElementById('dice-3d-mount'));
+                    document.getElementById('btn-roll-dice').onclick = () => {
+                        vibrate([40, 20, 60]);
+                        dice3d.triggerLocalRoll('tap');
+                    };
+                    document.getElementById('btn-enable-gyro').onclick = async () => {
+                        await dice3d.requestGyroPermission();
+                        updateRollViewLabelsInPlace();
+                    };
+                }
+
+                // Update timer & jail controls in place without recreating 3D DOM
+                const timerEl = document.getElementById('roll-timer-pill');
+                if (timerEl) timerEl.textContent = v === 'MY_TURN_ROLLING' ? '...' : `${lastSync.timerSec}s`;
+
+                const jailBannerSlot = document.getElementById('jail-banner-slot');
+                if (jailBannerSlot) {
+                    jailBannerSlot.innerHTML = lastSync.inJail
+                        ? `<div class="card-banner" style="color:#fca5a5;">Bạn đang ở Tù! Tung đôi để thoát hoặc đóng $${lastSync.jailBail} bảo lãnh.</div>`
+                        : '';
+                }
+                const jailBailSlot = document.getElementById('jail-bail-slot');
+                if (jailBailSlot) {
+                    if (v === 'MY_TURN_ROLL' && lastSync.inJail && lastSync.cash >= lastSync.jailBail) {
+                        if (!document.getElementById('btn-jail-bail')) {
+                            jailBailSlot.innerHTML = `<button id="btn-jail-bail" class="tbtn tbtn-blue" type="button">ĐÓNG $${lastSync.jailBail} BẢO LÃNH RA TÙ</button>`;
+                            document.getElementById('btn-jail-bail').onclick = () => send({ type: 'payJailBail' });
+                        }
+                    } else {
+                        jailBailSlot.innerHTML = '';
+                    }
+                }
+
+                updateRollViewLabelsInPlace();
+
+                if (v === 'MY_TURN_ROLL') {
+                    lastRolledKey = '';
+                    const status = dice3d.getSensorStatus();
+                    dice3d.setReady(status === 'active' ? tr('hintGyro') : tr('hintSwipe'));
+                } else if (v === 'MY_TURN_ROLLING' && Array.isArray(ctx.dice)) {
+                    const rollKey = `${ctx.round}-${ctx.dice[0]}-${ctx.dice[1]}-${lastSync.timerSec > 0 ? 1 : 0}`;
+                    if (lastRolledKey !== rollKey && dice3d.mode !== 'rolling') {
+                        lastRolledKey = rollKey;
+                        dice3d.playRollToValues(ctx.dice, (a, b) => tr('diceResult', a, b));
+                    }
+                }
+                return;
+            }
+
+            if (v === 'BUY_OR_AUCTION' && ctx.tile) {
+                const t = ctx.tile;
+                ctrlBodyEl.innerHTML = `
+                    <div class="card-box">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong style="font-size:15px;">${tr('buyTitle')}</strong>
+                            <span class="timer-pill">${lastSync.timerSec}s</span>
+                        </div>
+                        <div class="prop-header-band" style="background:${t.groupColor}">${escapeHtml(t.name)} — $${t.price}</div>
+                        <div class="rent-grid">
+                            <div class="rent-cell"><span>Base</span>$${t.rent[0]}</div>
+                            <div class="rent-cell"><span>1H</span>$${t.rent[1]}</div>
+                            <div class="rent-cell"><span>2H</span>$${t.rent[2]}</div>
+                            <div class="rent-cell"><span>3H</span>$${t.rent[3]}</div>
+                            <div class="rent-cell"><span>4H</span>$${t.rent[4]}</div>
+                            <div class="rent-cell"><span>Hotel</span>$${t.rent[5]}</div>
+                        </div>
+                        <button id="btn-buy-now" class="tbtn tbtn-green" type="button">${tr('buyNow', t.price)}</button>
+                        <button id="btn-to-auction" class="tbtn tbtn-amber" type="button">${tr('toAuction')}</button>
+                    </div>
+                `;
+                document.getElementById('btn-buy-now').onclick = () => send({ type: 'buyDecision', action: 'buy' });
+                document.getElementById('btn-to-auction').onclick = () => send({ type: 'buyDecision', action: 'auction' });
+                return;
+            }
+
+            if (v === 'BLIND_AUCTION' && ctx.auction) {
+                const auc = ctx.auction;
+                const locked = ctx.hasBidAuction;
+                if (auc.phase === 'reveal') {
+                    ctrlBodyEl.innerHTML = `
+                        <div class="card-box">
+                            <div class="card-banner" style="color:#f59e0b;">ĐANG LẬT GIÁ TRÊN MÀN HÌNH LỚN!</div>
+                        </div>
+                    `;
+                    return;
+                }
+                if (locked) {
+                    ctrlBodyEl.innerHTML = `
+                        <div class="card-box">
+                            <div class="card-banner" style="color:#4ade80;">ĐÃ CHỐT GIÁ KÍN! Chờ đồng hồ đếm ngược (${auc.timer}s) để TV lật giá...</div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const minBid = auc.minBid || 20;
+                if (currentBid < minBid) currentBid = minBid;
+                if (currentBid > lastSync.cash) currentBid = lastSync.cash;
+
+                ctrlBodyEl.innerHTML = `
+                    <div class="card-box">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong style="font-size:15px;color:#f59e0b;">${tr('aucTitle')} ${escapeHtml(auc.tile.name)}</strong>
+                            <span class="timer-pill">${auc.timer}s</span>
+                        </div>
+                        <div style="font-size:12px;color:#9aa4b8;font-weight:700;">List $${auc.tile.price} • Min $${minBid} • Cash: $${lastSync.cash}</div>
+                        <div id="bid-display" class="bid-display">$${currentBid}</div>
+                        <div class="bid-inc-row">
+                            <button class="tbtn tbtn-dark" data-add="50" type="button">+50</button>
+                            <button class="tbtn tbtn-dark" data-add="100" type="button">+100</button>
+                            <button class="tbtn tbtn-dark" data-add="500" type="button">+500</button>
+                            <button class="tbtn tbtn-dark" id="btn-bid-reset" type="button">Min</button>
+                        </div>
+                        <button id="btn-lock-bid" class="tbtn tbtn-green" type="button" ${lastSync.cash < minBid ? 'disabled' : ''}>${tr('lockBid', currentBid)}</button>
+                        <button id="btn-pass-bid" class="tbtn tbtn-red" type="button">${tr('passBid')}</button>
+                    </div>
+                `;
+                ctrlBodyEl.querySelectorAll('[data-add]').forEach((b) => {
+                    b.onclick = () => {
+                        const add = Number(b.dataset.add);
+                        currentBid = Math.min(lastSync.cash, currentBid + add);
+                        renderActionView();
+                    };
+                });
+                document.getElementById('btn-bid-reset').onclick = () => {
+                    currentBid = Math.min(lastSync.cash, minBid);
+                    renderActionView();
+                };
+                document.getElementById('btn-lock-bid').onclick = () => {
+                    vibrate([40, 20, 40]);
+                    send({ type: 'auctionBid', amount: currentBid });
+                };
+                document.getElementById('btn-pass-bid').onclick = () => {
+                    send({ type: 'auctionBid', amount: null });
+                };
+                return;
+            }
+
+            if (v === 'PAY_RENT_PROMPT' && ctx.pendingRent) {
+                const pr = ctx.pendingRent;
+                ctrlBodyEl.innerHTML = `
+                    <div class="card-box">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong style="color:#ef4444;">THU TIỀN THUÊ!</strong>
+                            <span class="timer-pill">${lastSync.timerSec}s</span>
+                        </div>
+                        <div class="card-banner">Bạn giẫm vào <strong>${escapeHtml(pr.tileName)}</strong> của ${escapeHtml(pr.ownerName)} — Tiền thuê: <strong style="color:#ef4444;">$${pr.amount}</strong></div>
+                        ${pr.rentFreeCard ? `<button id="btn-use-rf" class="tbtn tbtn-green" type="button">DÙNG THẺ MIỄN TIỀN THUÊ!</button>` : ''}
+                        <button id="btn-pay-now" class="tbtn tbtn-red" type="button">TRẢ $${pr.amount} NGAY</button>
+                    </div>
+                `;
+                const rfBtn = document.getElementById('btn-use-rf');
+                if (rfBtn) {
+                    rfBtn.onclick = () => {
+                        vibrate([50, 30, 80]);
+                        send({ type: 'useSecretCard', cardId: pr.rentFreeCard.id });
+                    };
+                }
+                document.getElementById('btn-pay-now').onclick = () => send({ type: 'payRentNow' });
+                return;
+            }
+
+            if (v === 'TURN_MANAGE') {
+                ctrlBodyEl.innerHTML = `
+                    <div class="card-box">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong style="color:#4ade80;">QUẢN LÝ LƯỢT CỦA BẠN</strong>
+                            <span class="timer-pill">${lastSync.timerSec}s</span>
+                        </div>
+                        <p style="font-size:13px;color:#9aa4b8;font-weight:700;">Bạn có thể mở tab <strong>Sổ đỏ</strong> để xây nhà, dùng <strong>Thẻ mật</strong> hoặc gửi <strong>Giao dịch</strong> trước khi kết thúc lượt.</p>
+                        <button id="btn-end-turn" class="tbtn tbtn-blue" type="button">${ctx.rolledDoubles ? tr('rollAgain') : tr('endTurn')}</button>
+                    </div>
+                `;
+                document.getElementById('btn-end-turn').onclick = () => send({ type: 'endTurn' });
+                return;
+            }
+
+            // Default WAIT view
+            ctrlBodyEl.innerHTML = `
+                <div class="card-box">
+                    <div class="card-banner">
+                        ${tr('waitTurn')} <strong style="color:${ctx.currentTurnColor || '#f59e0b'}">${escapeHtml(ctx.currentTurnName || '...')}</strong> (${ctx.round || 1}/${ctx.maxRounds || 20})
+                    </div>
+                    <p style="font-size:13px;color:#9aa4b8;font-weight:700;text-align:center;">${tr('waitHint')}</p>
+                </div>
+            `;
+        }
+
+        function renderAssetsView() {
+            const props = lastSync.properties || [];
+            if (props.length === 0) {
+                ctrlBodyEl.innerHTML = `<div class="card-box"><div class="card-banner">Bạn chưa sở hữu ô đất nào.</div></div>`;
+                return;
+            }
+            ctrlBodyEl.innerHTML = props.map((pr) => `
+                <div class="item-row" style="border-left-color:${pr.groupColor}">
+                    <div class="item-top">
+                        <span class="item-title">${escapeHtml(pr.name)}</span>
+                        <span style="font-weight: 700;color:#4ade80;">Thuê $${pr.rent}</span>
+                    </div>
+                    <div class="item-sub">
+                        ${pr.mortgaged ? 'ĐANG THẾ CHẤP' : pr.houses === 5 ? 'Khách Sạn (Cấp 5)' : `${pr.houses} Nhà`}
+                        ${pr.frozenRounds > 0 ? ` • ĐÓNG BĂNG (${pr.frozenRounds}v)` : ''}
+                    </div>
+                    <div class="item-actions">
+                        ${pr.canBuild && lastSync.cash >= pr.houseCost ? `<button class="tbtn tbtn-green" data-act="build" data-id="${pr.id}" type="button">Xây nhà (-$${pr.houseCost})</button>` : ''}
+                        ${pr.houses > 0 ? `<button class="tbtn tbtn-dark" data-act="sell_house" data-id="${pr.id}" type="button">Bán nhà (+$${Math.floor(pr.houseCost / 2)})</button>` : ''}
+                        ${!pr.mortgaged && pr.houses === 0 ? `<button class="tbtn tbtn-red" data-act="mortgage" data-id="${pr.id}" type="button">Thế chấp (+$${pr.mortgageValue})</button>` : ''}
+                        ${pr.mortgaged && lastSync.cash >= pr.unmortgageCost ? `<button class="tbtn tbtn-blue" data-act="unmortgage" data-id="${pr.id}" type="button">Chuộc (-$${pr.unmortgageCost})</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+
+            ctrlBodyEl.querySelectorAll('[data-act]').forEach((btn) => {
+                btn.onclick = () => {
+                    send({ type: 'assetAction', action: btn.dataset.act, tileId: Number(btn.dataset.id) });
+                };
+            });
+        }
+
+        function renderSecretCardsView() {
+            const cards = lastSync.secretCards || [];
+            const ctx = lastSync.context || {};
+            const canUseTurnCard = ctx.isMyTurn && (ctx.state === 'TURN_START' || ctx.state === 'TURN_MANAGE');
+
+            if (cards.length === 0) {
+                ctrlBodyEl.innerHTML = `<div class="card-box"><div class="card-banner">Bạn đang không giữ Thẻ Quyền Năng Mật nào. Rút thêm tại ô Cơ Hội / Khí Vận!</div></div>`;
+                return;
+            }
+
+            const others = ctx.otherPlayers || [];
+            const enemyProps = [];
+            others.forEach((o) => {
+                (o.properties || []).forEach((pr) => enemyProps.push({ ...pr, ownerName: o.name }));
+            });
+
+            ctrlBodyEl.innerHTML = cards.map((c) => {
+                let controls = '';
+                if (c.type === 'rent_free') {
+                    controls = `<div class="item-sub" style="color:#4ade80;">Tự động hiện nút kích hoạt trong 6 giây khi bạn giẫm đất đối thủ!</div>`;
+                } else if (!canUseTurnCard) {
+                    controls = `<div class="item-sub">Chỉ kích hoạt được trong lượt của bạn.</div>`;
+                } else if (c.type === 'light_heist') {
+                    controls = `<button class="tbtn tbtn-amber" data-use-card="${c.id}" type="button">KÍCH HOẠT NGAY</button>`;
+                } else if (c.type === 'swap_pos') {
+                    const opts = others.map((o) => `<option value="${o.slot}">${escapeHtml(o.name)}</option>`).join('');
+                    controls = others.length ? `
+                        <select class="ctrl-select" id="sel-swap-${c.id}">${opts}</select>
+                        <button class="tbtn tbtn-blue" data-use-swap="${c.id}" type="button">ĐỔI CHỖ NGAY</button>
+                    ` : `<div class="item-sub">Không có đối thủ hợp lệ.</div>`;
+                } else if (c.type === 'freeze_tile') {
+                    const opts = enemyProps.map((pr) => `<option value="${pr.id}">${escapeHtml(pr.name)} (${escapeHtml(pr.ownerName)})</option>`).join('');
+                    controls = enemyProps.length ? `
+                        <select class="ctrl-select" id="sel-freeze-${c.id}">${opts}</select>
+                        <button class="tbtn tbtn-blue" data-use-freeze="${c.id}" type="button">ĐÓNG BĂNG Ô ĐẤT</button>
+                    ` : `<div class="item-sub">Đối thủ chưa có ô đất nào để đóng băng.</div>`;
+                }
+
+                return `
+                    <div class="item-row" style="border-left-color:${c.color}">
+                        <div class="item-top"><span class="item-title">${escapeHtml(c.name)}</span></div>
+                        <div class="item-sub">${escapeHtml(c.desc)}</div>
+                        ${controls}
+                    </div>
+                `;
+            }).join('');
+
+            ctrlBodyEl.querySelectorAll('[data-use-card]').forEach((b) => {
+                b.onclick = () => send({ type: 'useSecretCard', cardId: b.dataset.useCard });
+            });
+            ctrlBodyEl.querySelectorAll('[data-use-swap]').forEach((b) => {
+                b.onclick = () => {
+                    const cid = b.dataset.useSwap;
+                    const targetSlot = Number(document.getElementById(`sel-swap-${cid}`).value);
+                    send({ type: 'useSecretCard', cardId: cid, targetSlot });
+                };
+            });
+            ctrlBodyEl.querySelectorAll('[data-use-freeze]').forEach((b) => {
+                b.onclick = () => {
+                    const cid = b.dataset.useFreeze;
+                    const targetTileId = Number(document.getElementById(`sel-freeze-${cid}`).value);
+                    send({ type: 'useSecretCard', cardId: cid, targetTileId });
+                };
+            });
+        }
+
+        function renderTradeView() {
+            const outgoing = lastSync.context?.outgoingTrade;
+            if (outgoing) {
+                ctrlBodyEl.innerHTML = `
+                    <div class="card-box">
+                        <div class="card-banner">Đang chờ ${escapeHtml(outgoing.toName)} phản hồi đề nghị giao dịch...</div>
+                        <button id="btn-cancel-trade" class="tbtn tbtn-red" type="button">HỦY ĐỀ NGHỊ GIAO DỊCH</button>
+                    </div>
+                `;
+                document.getElementById('btn-cancel-trade').onclick = () => {
+                    send({ type: 'tradeAction', subType: 'decline' });
+                };
+                return;
+            }
+            const others = lastSync.context?.otherPlayers || [];
+            if (others.length === 0) {
+                ctrlBodyEl.innerHTML = `<div class="card-box"><div class="card-banner">Không có người chơi khác để giao dịch.</div></div>`;
+                return;
+            }
+            if (!tradeTargetSlot || !others.some((o) => o.slot === tradeTargetSlot)) {
+                tradeTargetSlot = others[0].slot;
+                tradeRequestTiles.clear();
+            }
+            const target = others.find((o) => o.slot === tradeTargetSlot);
+            const myTradable = (lastSync.properties || []).filter((p) => p.houses === 0);
+            const theirTradable = (target.properties || []).filter((p) => p.houses === 0);
+
+            ctrlBodyEl.innerHTML = `
+                <div class="card-box">
+                    <div>
+                        <div class="field-label">Chọn đối tác giao dịch</div>
+                        <select id="trade-target-sel" class="ctrl-select">
+                            ${others.map((o) => `<option value="${o.slot}" ${o.slot === tradeTargetSlot ? 'selected' : ''}>${escapeHtml(o.name)} ($${o.cash})</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <div class="field-label">Tiền bạn đưa (tối đa $${lastSync.cash})</div>
+                        <input id="trade-offer-cash" class="ctrl-input" type="number" min="0" max="${lastSync.cash}" step="10" value="${tradeOfferCash}" />
+                    </div>
+                    <div>
+                        <div class="field-label">Đất bạn đưa (không có nhà)</div>
+                        <div class="chip-list">
+                            ${myTradable.length ? myTradable.map((p) => `<button type="button" class="prop-chip ${tradeOfferTiles.has(p.id) ? 'selected' : ''}" data-my-tile="${p.id}">${escapeHtml(p.name)}</button>`).join('') : '<span class="item-sub">Không có</span>'}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="field-label">Tiền bạn muốn nhận (tối đa $${target.cash})</div>
+                        <input id="trade-req-cash" class="ctrl-input" type="number" min="0" max="${target.cash}" step="10" value="${tradeRequestCash}" />
+                    </div>
+                    <div>
+                        <div class="field-label">Đất bạn muốn nhận từ ${escapeHtml(target.name)}</div>
+                        <div class="chip-list">
+                            ${theirTradable.length ? theirTradable.map((p) => `<button type="button" class="prop-chip ${tradeRequestTiles.has(p.id) ? 'selected' : ''}" data-their-tile="${p.id}">${escapeHtml(p.name)}</button>`).join('') : '<span class="item-sub">Không có</span>'}
+                        </div>
+                    </div>
+                    <button id="btn-send-trade" class="tbtn tbtn-amber" type="button">GỬI ĐỀ NGHỊ GIAO DỊCH</button>
+                </div>
+            `;
+
+            document.getElementById('trade-target-sel').onchange = (e) => {
+                tradeTargetSlot = Number(e.target.value);
+                tradeRequestTiles.clear();
+                renderTradeView();
+            };
+            document.getElementById('trade-offer-cash').oninput = (e) => {
+                tradeOfferCash = Math.max(0, Number(e.target.value) || 0);
+            };
+            document.getElementById('trade-req-cash').oninput = (e) => {
+                tradeRequestCash = Math.max(0, Number(e.target.value) || 0);
+            };
+            ctrlBodyEl.querySelectorAll('[data-my-tile]').forEach((b) => {
+                b.onclick = () => {
+                    const id = Number(b.dataset.myTile);
+                    if (tradeOfferTiles.has(id)) tradeOfferTiles.delete(id);
+                    else tradeOfferTiles.add(id);
+                    renderTradeView();
+                };
+            });
+            ctrlBodyEl.querySelectorAll('[data-their-tile]').forEach((b) => {
+                b.onclick = () => {
+                    const id = Number(b.dataset.theirTile);
+                    if (tradeRequestTiles.has(id)) tradeRequestTiles.delete(id);
+                    else tradeRequestTiles.add(id);
+                    renderTradeView();
+                };
+            });
+            document.getElementById('btn-send-trade').onclick = () => {
+                send({
+                    type: 'tradeAction',
+                    subType: 'propose',
+                    payload: {
+                        toSlot: tradeTargetSlot,
+                        offerCash: tradeOfferCash,
+                        requestCash: tradeRequestCash,
+                        offerTileIds: Array.from(tradeOfferTiles),
+                        requestTileIds: Array.from(tradeRequestTiles)
+                    }
+                });
+                tradeOfferTiles.clear();
+                tradeRequestTiles.clear();
+                tradeOfferCash = 0;
+                tradeRequestCash = 0;
+                activeTab = 'action';
+                updateNavTabs();
+                renderCurrentTab();
+            };
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        applyCtrlLang(lang);
+        initPeer();
+    </script>
+</body>
+</html>
