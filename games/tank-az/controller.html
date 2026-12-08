@@ -219,11 +219,29 @@
             width: 175px;
             height: 175px;
         }
+        #split-steer-group {
+            left: 5%;
+            top: 44%;
+            width: 210px;
+            height: 112px;
+        }
+        #split-drive-group {
+            left: 58%;
+            top: 28%;
+            width: 96px;
+            height: 196px;
+        }
+        #classic-dpad-group {
+            left: 6%;
+            top: 32%;
+            width: 196px;
+            height: 196px;
+        }
         #btn-shoot-group {
-            left: 72%;
-            top: 42%;
-            width: 130px;
-            height: 130px;
+            left: 74%;
+            top: 40%;
+            width: 126px;
+            height: 126px;
         }
         #btn-rev-group {
             left: 54%;
@@ -232,21 +250,94 @@
             height: 78px;
         }
 
+        /* Mode visibility */
+        body.mode-split #dpad-group,
+        body.mode-split #btn-rev-group,
+        body.mode-split #classic-dpad-group { display: none; }
+
+        body.mode-direct #split-steer-group,
+        body.mode-direct #split-drive-group,
+        body.mode-direct #classic-dpad-group { display: none; }
+
+        body.mode-dpad #dpad-group,
+        body.mode-dpad #btn-rev-group,
+        body.mode-dpad #split-steer-group,
+        body.mode-dpad #split-drive-group { display: none; }
+
         body.edit-mode .draggable-group {
-            border: 2px dashed rgba(255, 255, 255, 0.5);
-            background: rgba(255, 255, 255, 0.06);
-            border-radius: 50%;
+            border: 2px dashed rgba(245, 158, 11, 0.7);
+            background: rgba(245, 158, 11, 0.08);
+            border-radius: 18px;
         }
         body.edit-mode .draggable-group.selected {
-            border: 3px solid #29b6f6;
-            background: rgba(41, 182, 246, 0.22);
+            border: 3px solid #f59e0b;
+            background: rgba(245, 158, 11, 0.22);
         }
         body.edit-mode .btn,
+        body.edit-mode .pad-key,
         body.edit-mode #joystick-base {
             pointer-events: none;
         }
 
-        /* --- VIRTUAL ANALOG JOYSTICK --- */
+        /* --- SPLIT PAD & CLASSIC D-PAD KEYS --- */
+        .split-steer-wrap {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            width: 100%;
+            height: 100%;
+        }
+        .split-drive-wrap {
+            display: grid;
+            grid-template-rows: 1fr 1fr;
+            gap: 10px;
+            width: 100%;
+            height: 100%;
+        }
+        .classic-dpad-wrap {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 6px;
+            width: 100%;
+            height: 100%;
+        }
+        .pad-key {
+            background: #272c38;
+            color: #f4f6fa;
+            border: 3px solid #11141b;
+            border-radius: 14px;
+            box-shadow: 0 5px 0 #11141b;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.06s ease;
+        }
+        .pad-key * { pointer-events: none; }
+        .pad-key.fwd-key { background: #1e3a5f; }
+        .pad-key.rev-key { background: #374151; }
+        .pad-key.active {
+            background: #f59e0b !important;
+            color: #11141b !important;
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #11141b;
+        }
+        .pad-svg {
+            width: 26px;
+            height: 26px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* --- VIRTUAL ANALOG JOYSTICK (SMART 360) --- */
         .joystick-container {
             position: relative;
             width: 100%;
@@ -255,21 +346,26 @@
         #joystick-base {
             position: absolute;
             inset: 0;
-            background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%);
-            border: 3px solid rgba(255, 255, 255, 0.28);
+            background: #272c38;
+            border: 3px solid #11141b;
             border-radius: 50%;
+            box-shadow: inset 0 4px 0 rgba(0, 0, 0, 0.35), 0 5px 0 #11141b;
         }
         #joystick-base::after {
             content: '';
             position: absolute;
-            left: 37.5%;
-            top: 37.5%;
-            width: 25%;
-            height: 25%;
-            border: 1px dashed rgba(255, 255, 255, 0.2);
+            left: 23%;
+            top: 23%;
+            width: 54%;
+            height: 54%;
+            border: 2px dashed rgba(245, 158, 11, 0.55);
             border-radius: 50%;
             pointer-events: none;
+            transition: border-color 0.1s ease;
         }
+        #joystick-base.zone-aim::after { border-color: #f59e0b; }
+        #joystick-base.zone-drive::after { border-color: #22c55e; }
+        #joystick-base.zone-rev::after { border-color: #ef4444; }
         #joystick-stick {
             position: absolute;
             left: 50%;
@@ -368,10 +464,53 @@
             </div>
         </div>
 
+        <!-- MODE 1: SPLIT PAD (Independent Rotate Left/Right + Forward/Reverse with Thumb-Slide) -->
+        <div class="draggable-group" id="split-steer-group" data-scale="1">
+            <div class="split-steer-wrap" id="split-steer-pad">
+                <div class="pad-key" id="split-left">
+                    <svg class="pad-svg" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+                    <span>LEFT</span>
+                </div>
+                <div class="pad-key" id="split-right">
+                    <svg class="pad-svg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+                    <span>RIGHT</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="draggable-group" id="split-drive-group" data-scale="1">
+            <div class="split-drive-wrap" id="split-drive-pad">
+                <div class="pad-key fwd-key" id="split-up">
+                    <svg class="pad-svg" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+                    <span>FWD</span>
+                </div>
+                <div class="pad-key rev-key" id="split-down">
+                    <svg class="pad-svg" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                    <span>REV</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODE 2: SMART 360 JOYSTICK -->
         <div class="draggable-group" id="dpad-group" data-scale="1">
             <div class="joystick-container" id="joystick-container">
                 <div id="joystick-base"></div>
                 <div id="joystick-stick"></div>
+            </div>
+        </div>
+
+        <!-- MODE 3: CLASSIC 4-WAY D-PAD -->
+        <div class="draggable-group" id="classic-dpad-group" data-scale="1">
+            <div class="classic-dpad-wrap" id="classic-dpad-pad">
+                <div></div>
+                <div class="pad-key" id="cdpad-up"><svg class="pad-svg" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg></div>
+                <div></div>
+                <div class="pad-key" id="cdpad-left"><svg class="pad-svg" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></div>
+                <div></div>
+                <div class="pad-key" id="cdpad-right"><svg class="pad-svg" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+                <div></div>
+                <div class="pad-key" id="cdpad-down"><svg class="pad-svg" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+                <div></div>
             </div>
         </div>
 
@@ -393,7 +532,9 @@
 
         let playerNum = null;
         let conn = null;
-        let steerMode = localStorage.getItem('azTankSteerMode') || 'direct'; // 'direct' | 'classic'
+        const STEER_MODES = ['split', 'direct', 'dpad'];
+        let steerMode = localStorage.getItem('azTankSteerMode') || 'split'; // 'split' | 'direct' | 'dpad'
+        if (!STEER_MODES.includes(steerMode)) steerMode = 'split';
         let wakeLock = null;
 
         const statusEl = document.getElementById('connection-status');
@@ -402,23 +543,31 @@
         const steerHintEl = document.getElementById('steer-hint');
 
         function updateSteerModeUI() {
-            if (steerMode === 'direct') {
-                modeBtn.innerText = 'Mode: DIRECT';
-                modeBtn.style.background = '#1b5e20';
-                modeBtn.style.borderColor = '#4caf50';
-                steerHintEl.innerText = 'Pull joystick in any 360° direction to steer & drive';
+            document.body.classList.remove('mode-split', 'mode-direct', 'mode-dpad');
+            document.body.classList.add('mode-' + steerMode);
+            if (steerMode === 'split') {
+                modeBtn.innerText = 'Mode: SPLIT';
+                modeBtn.style.background = '#15803d';
+                modeBtn.style.borderColor = '#22c55e';
+                steerHintEl.innerText = 'Left: Rotate in place | Right: Forward/Reverse + Fire';
+            } else if (steerMode === 'direct') {
+                modeBtn.innerText = 'Mode: SMART 360';
+                modeBtn.style.background = '#b45309';
+                modeBtn.style.borderColor = '#f59e0b';
+                steerHintEl.innerText = 'Inner ring: Aim in place | Outer ring: Drive | Pull back: Reverse';
             } else {
-                modeBtn.innerText = 'Mode: CLASSIC';
-                modeBtn.style.background = '#0d47a1';
-                modeBtn.style.borderColor = '#42a5f5';
-                steerHintEl.innerText = 'Up/Down = Drive | Left/Right = Rotate Tank';
+                modeBtn.innerText = 'Mode: D-PAD';
+                modeBtn.style.background = '#0369a1';
+                modeBtn.style.borderColor = '#0ea5e9';
+                steerHintEl.innerText = '4-Way D-Pad (Diagonal slide supported) + Fire';
             }
         }
         updateSteerModeUI();
 
         modeBtn.addEventListener('click', () => {
-            releaseAllJoystickInputs();
-            steerMode = steerMode === 'direct' ? 'classic' : 'direct';
+            releaseAllInputs();
+            const idx = STEER_MODES.indexOf(steerMode);
+            steerMode = STEER_MODES[(idx + 1) % STEER_MODES.length];
             localStorage.setItem('azTankSteerMode', steerMode);
             updateSteerModeUI();
         });
@@ -729,11 +878,15 @@
 
         function releaseAllInputs() {
             releaseAllJoystickInputs();
+            if (typeof releaseSplitAndDpad === 'function') releaseSplitAndDpad();
             actionButtons.forEach((btn) => {
                 btn.classList.remove('pressed');
             });
             sendAction('shoot', 'released');
             sendAction('down', 'released');
+            sendAction('up', 'released');
+            sendAction('left', 'released');
+            sendAction('right', 'released');
         }
 
         function handleJoyEnd(e) {
@@ -774,6 +927,11 @@
             const normY = maxRadius > 0 ? dy / maxRadius : 0;
 
             if (steerMode === 'direct') {
+                const mag = Math.hypot(normX, normY);
+                joystickBase.classList.remove('zone-aim', 'zone-drive', 'zone-rev');
+                if (mag > 0.15 && mag <= 0.54) joystickBase.classList.add('zone-aim');
+                else if (mag > 0.54) joystickBase.classList.add('zone-drive');
+
                 const now = performance.now();
                 const deltaVec = Math.hypot(normX - lastSentVx, normY - lastSentVy);
                 if (deltaVec > 0.04 || now - lastVectorSendTime > 40) {
@@ -781,27 +939,6 @@
                     lastSentVy = normY;
                     lastVectorSendTime = now;
                     sendJoystickVector(normX, normY);
-                }
-            } else {
-                // Classic 4-way tank controls (Up/Down = forward/back, Left/Right = turn)
-                const threshold = maxRadius * 0.25;
-                let newJoyX = 'none';
-                if (dx < -threshold) newJoyX = 'left';
-                else if (dx > threshold) newJoyX = 'right';
-
-                let newJoyY = 'none';
-                if (dy < -threshold) newJoyY = 'up';
-                else if (dy > threshold) newJoyY = 'down';
-
-                if (newJoyX !== currentJoyX) {
-                    if (currentJoyX !== 'none') sendAction(currentJoyX, 'released');
-                    if (newJoyX !== 'none') sendAction(newJoyX, 'pressed');
-                    currentJoyX = newJoyX;
-                }
-                if (newJoyY !== currentJoyY) {
-                    if (currentJoyY !== 'none') sendAction(currentJoyY, 'released');
-                    if (newJoyY !== 'none') sendAction(newJoyY, 'pressed');
-                    currentJoyY = newJoyY;
                 }
             }
         }
@@ -815,6 +952,134 @@
         document.addEventListener('mousemove', handleJoyMove);
         document.addEventListener('mouseup', handleJoyEnd);
         window.addEventListener('blur', releaseAllInputs);
+
+        // --- THUMB-SLIDE SPLIT PAD & CLASSIC 4-WAY D-PAD ---
+        const splitSteerPad = document.getElementById('split-steer-pad');
+        const splitDrivePad = document.getElementById('split-drive-pad');
+        const classicDpadPad = document.getElementById('classic-dpad-pad');
+        const elSplitLeft = document.getElementById('split-left');
+        const elSplitRight = document.getElementById('split-right');
+        const elSplitUp = document.getElementById('split-up');
+        const elSplitDown = document.getElementById('split-down');
+        const elCdpadUp = document.getElementById('cdpad-up');
+        const elCdpadDown = document.getElementById('cdpad-down');
+        const elCdpadLeft = document.getElementById('cdpad-left');
+        const elCdpadRight = document.getElementById('cdpad-right');
+
+        const padState = { left: false, right: false, up: false, down: false };
+
+        function setDirState(dir, active) {
+            if (padState[dir] === active) return;
+            padState[dir] = active;
+            sendAction(dir, active ? 'pressed' : 'released');
+            elSplitLeft.classList.toggle('active', padState.left);
+            elSplitRight.classList.toggle('active', padState.right);
+            elSplitUp.classList.toggle('active', padState.up);
+            elSplitDown.classList.toggle('active', padState.down);
+            elCdpadLeft.classList.toggle('active', padState.left);
+            elCdpadRight.classList.toggle('active', padState.right);
+            elCdpadUp.classList.toggle('active', padState.up);
+            elCdpadDown.classList.toggle('active', padState.down);
+        }
+
+        function releaseSplitAndDpad() {
+            setDirState('left', false);
+            setDirState('right', false);
+            setDirState('up', false);
+            setDirState('down', false);
+        }
+
+        function bindThumbSlidePad(padEl, computeDirs) {
+            let touchId = null;
+            let mouseDown = false;
+
+            const applyPoint = (cx, cy) => {
+                const rect = padEl.getBoundingClientRect();
+                const dirs = computeDirs(cx, cy, rect);
+                for (const [k, v] of Object.entries(dirs)) setDirState(k, v);
+            };
+            const clearAll = () => {
+                touchId = null;
+                mouseDown = false;
+                const dirs = computeDirs(null, null, null);
+                for (const k of Object.keys(dirs)) setDirState(k, false);
+            };
+
+            padEl.addEventListener('touchstart', (e) => {
+                if (isEditMode) return;
+                e.preventDefault();
+                if (touchId === null && e.changedTouches.length > 0) {
+                    const t = e.changedTouches[0];
+                    touchId = t.identifier;
+                    vibrate(10);
+                    applyPoint(t.clientX, t.clientY);
+                }
+            }, { passive: false });
+
+            window.addEventListener('touchmove', (e) => {
+                if (touchId === null || isEditMode) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === touchId) {
+                        e.preventDefault();
+                        applyPoint(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+                        break;
+                    }
+                }
+            }, { passive: false });
+
+            const onEnd = (e) => {
+                if (touchId === null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === touchId) {
+                        e.preventDefault();
+                        clearAll();
+                        break;
+                    }
+                }
+            };
+            window.addEventListener('touchend', onEnd, { passive: false });
+            window.addEventListener('touchcancel', onEnd, { passive: false });
+
+            padEl.addEventListener('mousedown', (e) => {
+                if (isEditMode) return;
+                e.preventDefault();
+                mouseDown = true;
+                applyPoint(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (mouseDown && !isEditMode) applyPoint(e.clientX, e.clientY);
+            });
+            window.addEventListener('mouseup', () => {
+                if (mouseDown) clearAll();
+            });
+        }
+
+        // Split Steer (Left/Right thumb-slide)
+        bindThumbSlidePad(splitSteerPad, (cx, cy, rect) => {
+            if (!rect) return { left: false, right: false };
+            const relX = (cx - rect.left) / rect.width;
+            return { left: relX < 0.5, right: relX >= 0.5 };
+        });
+
+        // Split Drive (Forward/Reverse thumb-slide)
+        bindThumbSlidePad(splitDrivePad, (cx, cy, rect) => {
+            if (!rect) return { up: false, down: false };
+            const relY = (cy - rect.top) / rect.height;
+            return { up: relY < 0.5, down: relY >= 0.5 };
+        });
+
+        // Classic 4-Way D-Pad (supports smooth diagonals!)
+        bindThumbSlidePad(classicDpadPad, (cx, cy, rect) => {
+            if (!rect) return { left: false, right: false, up: false, down: false };
+            const nx = ((cx - rect.left) / rect.width) * 2 - 1;
+            const ny = ((cy - rect.top) / rect.height) * 2 - 1;
+            return {
+                left: nx < -0.28,
+                right: nx > 0.28,
+                up: ny < -0.28,
+                down: ny > 0.28
+            };
+        });
 
         // --- LAYOUT CUSTOMIZATION (EDIT MODE) ---
         let isEditMode = false;
@@ -836,7 +1101,8 @@
                 settingsBtn.innerText = 'Done';
                 settingsBtn.style.background = '#29b6f6';
                 settingsBtn.style.color = '#111';
-                selectGroup(document.getElementById('dpad-group'));
+                const firstVisible = Array.from(groups).find((g) => getComputedStyle(g).display !== 'none') || document.getElementById('btn-shoot-group');
+                selectGroup(firstVisible);
             } else {
                 document.body.classList.remove('edit-mode');
                 editPanel.style.display = 'none';
@@ -854,10 +1120,13 @@
         settingsBtn.addEventListener('click', toggleEditMode);
         document.getElementById('save-layout-btn').addEventListener('click', toggleEditMode);
         document.getElementById('reset-layout-btn').addEventListener('click', () => {
-            localStorage.removeItem('azTankLayout');
+            localStorage.removeItem('azTankLayout_v2');
             const defaults = {
+                'split-steer-group': { left: '5%', top: '44%', scale: '1' },
+                'split-drive-group': { left: '58%', top: '28%', scale: '1' },
+                'classic-dpad-group': { left: '6%', top: '32%', scale: '1' },
                 'dpad-group': { left: '8%', top: '38%', scale: '1' },
-                'btn-shoot-group': { left: '72%', top: '42%', scale: '1' },
+                'btn-shoot-group': { left: '74%', top: '40%', scale: '1' },
                 'btn-rev-group': { left: '54%', top: '64%', scale: '1' }
             };
             groups.forEach((g) => {
@@ -927,11 +1196,11 @@
                     scale: g.dataset.scale
                 };
             });
-            localStorage.setItem('azTankLayout', JSON.stringify(layout));
+            localStorage.setItem('azTankLayout_v2', JSON.stringify(layout));
         }
 
         function loadLayout() {
-            const saved = localStorage.getItem('azTankLayout');
+            const saved = localStorage.getItem('azTankLayout_v2');
             if (!saved) return;
             try {
                 const layout = JSON.parse(saved);

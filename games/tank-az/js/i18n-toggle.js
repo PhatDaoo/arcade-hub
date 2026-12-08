@@ -23,8 +23,17 @@ const EXACT_VI = {
     'NORMAL': 'VỪA',
     'HARD': 'KHÓ',
     'FIRE': 'BẮN',
+    'FWD': 'TIẾN',
     'REV': 'LÙI',
-    'Leave': 'Rời'
+    'LEFT': 'TRÁI',
+    'RIGHT': 'PHẢI',
+    'Leave': 'Rời',
+    'Mode: SPLIT': 'Kiểu: TÁCH TAY',
+    'Mode: SMART 360': 'Kiểu: 360 THÔNG MINH',
+    'Mode: D-PAD': 'Kiểu: D-PAD 4 HƯỚNG',
+    'Left: Rotate in place | Right: Forward/Reverse + Fire': 'Trái: Xoay tại chỗ | Phải: Tiến/Lùi + Bắn',
+    'Inner ring: Aim in place | Outer ring: Drive | Pull back: Reverse': 'Vòng trong: Xoay ngắm | Vòng ngoài: Chạy | Kéo ngược: Lùi',
+    '4-Way D-Pad (Diagonal slide supported) + Fire': 'Phím 4 hướng (Hỗ trợ vuốt chéo) + Bắn'
 };
 
 const PATTERN_VI = [

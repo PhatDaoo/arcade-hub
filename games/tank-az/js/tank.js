@@ -263,24 +263,45 @@ export class Tank {
             while (diff > Math.PI) diff -= Math.PI * 2;
             while (diff < -Math.PI) diff += Math.PI * 2;
 
-            const maxTurn = this.turnSpeed * 1.35 * dt;
-            if (Math.abs(diff) <= maxTurn) {
-                this.angle = targetAngle;
-            } else {
-                this.angle += Math.sign(diff) * maxTurn;
-            }
-
             const mag = Math.min(1, Math.hypot(input.vecX, input.vecY));
-            if (mag > 0.2 && Math.abs(diff) < Math.PI * 0.65) {
-                this.x += Math.cos(this.angle) * this.moveSpeed * mag * dt;
-                this.y += Math.sin(this.angle) * this.moveSpeed * mag * dt;
-                moved = true;
-            }
+            const AIM_RING = 0.54;
+            const smartReverse = !input.down && mag > AIM_RING && Math.abs(diff) > Math.PI * 0.72;
 
-            if (input.down) {
-                this.x -= Math.cos(this.angle) * this.reverseSpeed * dt;
-                this.y -= Math.sin(this.angle) * this.reverseSpeed * dt;
+            if (smartReverse) {
+                // Pull sharply backward (>130 deg): reverse immediately while steering tail toward pull
+                let revDiff = (targetAngle + Math.PI) - this.angle;
+                while (revDiff > Math.PI) revDiff -= Math.PI * 2;
+                while (revDiff < -Math.PI) revDiff += Math.PI * 2;
+
+                const maxTurn = this.turnSpeed * 1.25 * dt;
+                if (Math.abs(revDiff) <= maxTurn) this.angle = targetAngle + Math.PI;
+                else this.angle += Math.sign(revDiff) * maxTurn;
+
+                const driveScale = Math.min(1, (mag - AIM_RING) / (1 - AIM_RING));
+                this.x -= Math.cos(this.angle) * this.reverseSpeed * (0.45 + 0.55 * driveScale) * dt;
+                this.y -= Math.sin(this.angle) * this.reverseSpeed * (0.45 + 0.55 * driveScale) * dt;
                 moved = true;
+            } else {
+                const maxTurn = this.turnSpeed * 1.35 * dt;
+                if (Math.abs(diff) <= maxTurn) {
+                    this.angle = targetAngle;
+                } else {
+                    this.angle += Math.sign(diff) * maxTurn;
+                }
+
+                // Inner ring (<= 0.54): Aim in place with ZERO forward creep!
+                if (!input.down && mag > AIM_RING && Math.abs(diff) < Math.PI * 0.65) {
+                    const driveScale = Math.min(1, (mag - AIM_RING) / (1 - AIM_RING));
+                    this.x += Math.cos(this.angle) * this.moveSpeed * (0.4 + 0.6 * driveScale) * dt;
+                    this.y += Math.sin(this.angle) * this.moveSpeed * (0.4 + 0.6 * driveScale) * dt;
+                    moved = true;
+                }
+
+                if (input.down) {
+                    this.x -= Math.cos(this.angle) * this.reverseSpeed * dt;
+                    this.y -= Math.sin(this.angle) * this.reverseSpeed * dt;
+                    moved = true;
+                }
             }
         } else {
             if (input.left) this.angle -= this.turnSpeed * dt;
