@@ -4,7 +4,7 @@ const STORAGE_KEY = 'arcadeHubLang';
 
 export const HUB_I18N = {
     vi: {
-        brandSub: 'Quét 1 mã QR — Chơi trọn bộ 8 tựa game màn hình lớn',
+        brandSub: 'Quét 1 mã QR — Chơi trọn bộ 14 tựa game màn hình lớn',
         fullscreen: 'Toàn màn hình',
         roomTitle: 'Phòng Tay Cầm Chung',
         phoneCount: (n) => `${n} máy`,
@@ -22,14 +22,15 @@ export const HUB_I18N = {
         bridgeEditor: 'Chế độ Editor (Dùng chuột PC)',
         bridgeOffline: 'Chế độ Offline / Local',
         btnPlay: 'CHƠI',
-        catAll: 'Tất cả (8)',
+        catAll: 'Tất cả (14)',
+        catSurvival: 'Sinh tồn',
         catArena: 'Đối kháng',
         catCoop: 'Co-op',
         catStrategy: 'Đấu trí & Bàn cờ',
         catClassic: 'Kinh điển'
     },
     en: {
-        brandSub: 'Scan 1 QR Code — Play all 8 Big-Screen Party Games',
+        brandSub: 'Scan 1 QR Code — Play all 14 Big-Screen Party Games',
         fullscreen: 'Fullscreen',
         roomTitle: 'Shared Phone Room',
         phoneCount: (n) => `${n} online`,
@@ -47,7 +48,8 @@ export const HUB_I18N = {
         bridgeEditor: 'Editor Mode (PC Mouse)',
         bridgeOffline: 'Offline / Local Mode',
         btnPlay: 'PLAY',
-        catAll: 'All (8)',
+        catAll: 'All (14)',
+        catSurvival: 'Survival',
         catArena: 'Arena',
         catCoop: 'Co-op',
         catStrategy: 'Strategy & Board',

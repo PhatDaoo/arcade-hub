@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LASER FREEZE | 2–6P Party Race</title>
+    <link rel="stylesheet" href="./css/style.css" />
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+    <!-- FLOATING QR LOBBY (Top-Left, collapsible) -->
+    <aside id="lobby" class="lobby">
+        <div class="lobby-header">
+            <span class="lobby-title">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+                <span data-i18n="lobbyTitle">Phòng Tay Cầm (1–6P)</span>
+            </span>
+            <button id="toggle-lobby-btn" class="lobby-toggle-btn" type="button" data-i18n="hide">Ẩn</button>
+        </div>
+        <div id="lobby-minimized" class="lobby-minimized">
+            <span id="mini-lobby-status" data-i18n="waitingPhones">Đang chờ điện thoại (QR)</span>
+        </div>
+        <div id="lobby-expanded" class="lobby-expanded">
+            <div class="lobby-body">
+                <div class="lobby-slots-col">
+                    <div class="lobby-slots-grid">
+                        <div id="lobby-slot-1" class="lobby-slot-chip">P1</div>
+                        <div id="lobby-slot-2" class="lobby-slot-chip">P2</div>
+                        <div id="lobby-slot-3" class="lobby-slot-chip">P3</div>
+                        <div id="lobby-slot-4" class="lobby-slot-chip">P4</div>
+                        <div id="lobby-slot-5" class="lobby-slot-chip">P5</div>
+                        <div id="lobby-slot-6" class="lobby-slot-chip">P6</div>
+                    </div>
+                    <div id="lobby-note" class="lobby-note" data-i18n="startingHost">Đang khởi tạo phòng...</div>
+                </div>
+                <div id="qr-container" class="qr-container" style="display: none;">
+                    <div class="qr-label" data-i18n="scanToJoin">QUÉT ĐỂ VÀO</div>
+                    <div id="qrcode"></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- SCREEN 1: 6-SLOT PLAYER SETUP -->
+    <section id="setup-screen" class="screen active">
+        <div class="setup-shell">
+            <header class="setup-header">
+                <div class="brand-block">
+                    <h1 class="brand-title">LASER <span class="brand-accent">FREEZE</span></h1>
+                    <p class="brand-sub" data-i18n="brandSub">Đèn Đỏ Đèn Xanh + Đẩy Nhau (2–6 Người) • Tay cầm Joystick + PUSH</p>
+                </div>
+                <div class="match-options">
+                    <label class="opt-group">
+                        <span class="opt-label" data-i18n="trackLabel">Đường đua</span>
+                        <select id="track-select" class="opt-select">
+                            <option value="0" data-i18n="trackClassic">1. Trụ Đá Cổ Điển</option>
+                            <option value="1" data-i18n="trackMud">2. Đầm Lầy Trơn</option>
+                            <option value="2" data-i18n="trackIce">3. Sân Băng Nguy Hiểm</option>
+                        </select>
+                    </label>
+                    <label class="opt-group">
+                        <span class="opt-label" data-i18n="targetLabel">Điểm thắng</span>
+                        <select id="target-score-select" class="opt-select">
+                            <option value="10" selected data-i18n="target10">10 Điểm</option>
+                            <option value="15" data-i18n="target15">15 Điểm</option>
+                            <option value="20" data-i18n="target20">20 Điểm</option>
+                            <option value="0" data-i18n="targetEndless">Vô tận</option>
+                        </select>
+                    </label>
+                    <label class="lang-switch" data-lang="vi" title="VI / EN">
+                        <input type="checkbox" aria-label="Language" />
+                        <span class="lang-code lang-code-vi">VI</span>
+                        <span class="lang-track"><span class="lang-thumb"></span></span>
+                        <span class="lang-code lang-code-en">EN</span>
+                    </label>
+                </div>
+            </header>
+
+            <!-- 6 PLAYER SLOTS GRID -->
+            <div id="slots-grid" class="slots-grid"></div>
+
+            <!-- QUICK RULES BAR -->
+            <div class="setup-rules-bar">
+                <span class="rule-chip"><i class="dot dot-green"></i><span data-i18n="ruleGreen">ĐÈN XANH: Chạy hết tốc lực</span></span>
+                <span class="rule-chip"><i class="dot dot-yellow"></i><span data-i18n="ruleYellow">ĐÈN VÀNG: Phanh gấp 0.65s</span></span>
+                <span class="rule-chip"><i class="dot dot-red"></i><span data-i18n="ruleRed">ĐÈN ĐỎ: Đứng yên hoặc núp sau cột!</span></span>
+                <span class="rule-chip"><i class="dot dot-blue"></i><span data-i18n="rulePush">PUSH: Đẩy đối thủ trượt đúng lúc Đèn Đỏ!</span></span>
+            </div>
+
+            <!-- SETUP FOOTER -->
+            <footer class="setup-footer">
+                <div class="footer-left-actions">
+                    <button id="btn-add-bots" class="btn btn-secondary" type="button">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span data-i18n="addBot">Thêm Bot</span>
+                    </button>
+                    <button id="btn-reset-slots" class="btn btn-secondary" type="button">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+                        <span data-i18n="reset">Đặt lại</span>
+                    </button>
+                </div>
+                <div id="setup-warning" class="setup-warning"></div>
+                <button id="btn-start-match" class="btn btn-start" type="button">
+                    <svg class="ui-icon ui-icon-fill" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    <span data-i18n="startMatch">BẮT ĐẦU</span>
+                </button>
+            </footer>
+        </div>
+    </section>
+
+    <!-- SCREEN 2: RACE TRACK ARENA & LIVE SCOREBOARD -->
+    <section id="game-screen" class="screen">
+        <header class="game-top-bar">
+            <div class="game-top-left">
+                <span class="game-logo-mini">LASER <span>FREEZE</span></span>
+                <span id="round-pill" class="hud-pill">HIỆP 1</span>
+                <span id="target-pill" class="hud-pill pill-dim">MỤC TIÊU: 10 ĐIỂM</span>
+            </div>
+
+            <div id="light-status-pill" class="light-status-pill">
+                <span class="light-bulb"></span>
+                <span id="light-status-text" data-i18n="lightReady">CHUẨN BỊ...</span>
+            </div>
+
+            <div class="game-top-actions">
+                <label class="lang-switch" data-lang="vi" title="VI / EN">
+                    <input type="checkbox" aria-label="Language" />
+                    <span class="lang-code lang-code-vi">VI</span>
+                    <span class="lang-track"><span class="lang-thumb"></span></span>
+                    <span class="lang-code lang-code-en">EN</span>
+                </label>
+                <button id="btn-mute" class="hud-btn" type="button" data-i18n="soundOn">Âm thanh: BẬT</button>
+                <button id="btn-back-setup" class="hud-btn danger" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+                    <span data-i18n="backSetup">Cài đặt (ESC)</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="arena-layout">
+            <!-- 16:9 RACE TRACK ARENA -->
+            <div class="arena-stage">
+                <div id="canvas-frame" class="canvas-frame">
+                    <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+                    <!-- Countdown / Round Banner Overlay -->
+                    <div id="arena-overlay" class="arena-overlay hidden">
+                        <div id="overlay-big" class="overlay-big">3</div>
+                        <div id="overlay-sub" class="overlay-sub">CHUẨN BỊ</div>
+                    </div>
+
+                    <!-- Floating Event Toast -->
+                    <div id="event-toast" class="event-toast"></div>
+
+                    <!-- Match Victory Modal -->
+                    <div id="victory-modal" class="victory-modal hidden">
+                        <div class="victory-card">
+                            <div class="victory-trophy" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4Z"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>
+                            </div>
+                            <h2 id="victory-title" class="victory-title">PLAYER 1 WINS!</h2>
+                            <p id="victory-sub" class="victory-sub"></p>
+                            <div id="victory-standings" class="victory-standings"></div>
+                            <div class="victory-actions">
+                                <button id="btn-rematch" class="btn btn-start" type="button">
+                                    <svg class="ui-icon ui-icon-fill" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                                    <span data-i18n="playAgain">CHƠI LẠI</span>
+                                </button>
+                                <button id="btn-victory-setup" class="btn btn-secondary" type="button" data-i18n="playerSetup">CÀI ĐẶT</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LIVE SCOREBOARD SIDEBAR -->
+            <aside class="scoreboard-panel">
+                <div class="scoreboard-header">
+                    <span class="scoreboard-title">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4Z"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>
+                        <span data-i18n="scoreboardTitle">BẢNG ĐIỂM</span>
+                    </span>
+                    <span id="alive-counter" class="alive-counter">0/0</span>
+                </div>
+                <div id="scoreboard-list" class="scoreboard-list"></div>
+                <div class="scoreboard-hint" data-i18n="scoreboardHint">
+                    Về đích: Hạng 1 (+3), Hạng 2 (+2), Hạng 3 (+1) • Sống sót duy nhất (+3).
+                </div>
+            </aside>
+        </main>
+    </section>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>

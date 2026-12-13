@@ -285,5 +285,147 @@ export function drawGameThumbnail(canvas, gameId) {
         ctx.fillStyle = '#ef4444';
         roundRect(ctx, -12, -17, 24, 34, 6); ctx.fill(); ctx.stroke();
         ctx.restore();
+        return;
+    }
+
+    if (gameId === 'rail-rush') {
+        // Subway tracks in middle
+        ctx.fillStyle = '#d6d1c4';
+        ctx.fillRect(0, 48, w, 64);
+        ctx.strokeStyle = '#78716c';
+        ctx.lineWidth = 4;
+        for (let x = 16; x < w; x += 24) {
+            ctx.beginPath(); ctx.moveTo(x, 54); ctx.lineTo(x, 106); ctx.stroke();
+        }
+        ctx.strokeStyle = INK; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 62); ctx.lineTo(w, 62);
+        ctx.moveTo(0, 98); ctx.lineTo(w, 98);
+        ctx.stroke();
+        // Top & bottom alcoves (green safe + red closed)
+        const alcoves = [[42, 8, '#22c55e'], [138, 8, '#22c55e'], [234, 8, '#ef4444'], [42, 120, '#22c55e'], [138, 120, '#ef4444'], [234, 120, '#22c55e']];
+        for (const [ax, ay, col] of alcoves) {
+            roundRect(ctx, ax, ay, 44, 32, 6);
+            ctx.fillStyle = col; ctx.fill();
+            ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+        }
+        // Train rushing from left
+        roundRect(ctx, 18, 56, 152, 48, 10);
+        ctx.fillStyle = '#f59e0b'; ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#1e222b';
+        roundRect(ctx, 136, 64, 24, 32, 4); ctx.fill(); ctx.stroke();
+        // Runner dodging
+        ctx.beginPath(); ctx.arc(212, 80, 12, 0, Math.PI * 2);
+        ctx.fillStyle = '#0ea5e9'; ctx.fill(); ctx.stroke();
+        return;
+    }
+
+    if (gameId === 'bomb-tag') {
+        // Obstacles
+        ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+        roundRect(ctx, 36, 30, 44, 36, 6); ctx.fill(); ctx.stroke();
+        roundRect(ctx, 236, 94, 48, 36, 6); ctx.fill(); ctx.stroke();
+        // Portal rings
+        ctx.beginPath(); ctx.arc(266, 38, 16, 0, Math.PI * 2);
+        ctx.fillStyle = '#0ea5e9'; ctx.fill(); ctx.stroke();
+        // Chaser with burning bomb
+        ctx.beginPath(); ctx.arc(138, 86, 16, 0, Math.PI * 2);
+        ctx.fillStyle = '#ef4444'; ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(154, 64, 11, 0, Math.PI * 2);
+        ctx.fillStyle = '#1e222b'; ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(166, 52, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b'; ctx.fill(); ctx.stroke();
+        // Runner fleeing
+        ctx.beginPath(); ctx.arc(204, 72, 14, 0, Math.PI * 2);
+        ctx.fillStyle = '#22c55e'; ctx.fill(); ctx.stroke();
+        return;
+    }
+
+    if (gameId === 'ice-sumo') {
+        // Deep water background
+        ctx.fillStyle = '#1e3a5f';
+        ctx.fillRect(0, 0, w, h);
+        // Hexagonal ice island
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const a = (Math.PI / 3) * i - Math.PI / 6;
+            const px = 160 + Math.cos(a) * 86;
+            const py = 80 + Math.sin(a) * 66;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#e8f1f5'; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+        // Sumo collision
+        ctx.beginPath(); ctx.arc(136, 80, 18, 0, Math.PI * 2);
+        ctx.fillStyle = '#ef4444'; ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(184, 80, 18, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b'; ctx.fill(); ctx.stroke();
+        // Impact star
+        ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(160, 58); ctx.lineTo(160, 102); ctx.stroke();
+        return;
+    }
+
+    if (gameId === 'laser-freeze') {
+        // Finish line stripes on right
+        for (let r = 0; r < 8; r++) {
+            ctx.fillStyle = r % 2 === 0 ? INK : '#ffffff';
+            ctx.fillRect(256, r * 20, 14, 20);
+        }
+        // Cover pillar
+        ctx.fillStyle = '#475569'; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+        roundRect(ctx, 132, 54, 28, 52, 6); ctx.fill(); ctx.stroke();
+        // Laser turret & beam
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.moveTo(286, 80); ctx.lineTo(160, 20); ctx.lineTo(160, 140); ctx.closePath();
+        ctx.globalAlpha = 0.22; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(288, 80, 18, 0, Math.PI * 2);
+        ctx.fillStyle = '#ef4444'; ctx.fill(); ctx.stroke();
+        // Players
+        ctx.beginPath(); ctx.arc(76, 52, 12, 0, Math.PI * 2);
+        ctx.fillStyle = '#22c55e'; ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(114, 82, 12, 0, Math.PI * 2);
+        ctx.fillStyle = '#0ea5e9'; ctx.fill(); ctx.stroke();
+        return;
+    }
+
+    if (gameId === 'color-panic') {
+        const cols = ['#ef4444', '#0ea5e9', '#f59e0b', '#22c55e', '#a855f7', '#fb923c'];
+        const tileW = 42, tileH = 34, startX = 34, startY = 12;
+        for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 6; c++) {
+                const col = cols[(r * 2 + c) % cols.length];
+                roundRect(ctx, startX + c * tileW, startY + r * tileH, tileW - 4, tileH - 4, 5);
+                ctx.fillStyle = (r === 1 && c === 3) ? '#1e222b' : col;
+                ctx.fill();
+                ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+            }
+        }
+        // Player standing on safe amber tile
+        ctx.beginPath(); ctx.arc(140, 62, 11, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.lineWidth = 2.8; ctx.strokeStyle = INK; ctx.stroke();
+        return;
+    }
+
+    if (gameId === 'crown-keep') {
+        // Pinball bumpers
+        const bumpers = [[70, 50], [250, 50], [70, 112], [250, 112]];
+        for (const [bx, by] of bumpers) {
+            ctx.beginPath(); ctx.arc(bx, by, 14, 0, Math.PI * 2);
+            ctx.fillStyle = '#0ea5e9'; ctx.fill();
+            ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+        }
+        // King player in center
+        ctx.beginPath(); ctx.arc(160, 92, 18, 0, Math.PI * 2);
+        ctx.fillStyle = '#22c55e'; ctx.fill(); ctx.stroke();
+        // Golden Crown above king
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(142, 66); ctx.lineTo(145, 44); ctx.lineTo(154, 56);
+        ctx.lineTo(160, 40); ctx.lineTo(166, 56); ctx.lineTo(175, 44);
+        ctx.lineTo(178, 66); ctx.closePath();
+        ctx.fill(); ctx.stroke();
     }
 }

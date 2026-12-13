@@ -12,6 +12,12 @@ const GAMES_DEST_ROOT = path.join(__dirname, 'games');
 const GAME_SOURCES = [
     { src: 'curve-neon', dest: 'curve-neon' },
     { src: 'neon-bomber', dest: 'neon-bomber' },
+    { src: 'rail-rush', dest: 'rail-rush' },
+    { src: 'bomb-tag', dest: 'bomb-tag' },
+    { src: 'ice-sumo', dest: 'ice-sumo' },
+    { src: 'laser-freeze', dest: 'laser-freeze' },
+    { src: 'color-panic', dest: 'color-panic' },
+    { src: 'crown-keep', dest: 'crown-keep' },
     { src: 'hidden-crowd', dest: 'hidden-crowd' },
     { src: 'chain-buddies', dest: 'chain-buddies' },
     { src: 'turbo-monopoly', dest: 'turbo-monopoly' },

@@ -393,5 +393,24 @@
             }
         }
     </script>
+
+<script>
+(function(){
+    let wl = null;
+    async function lock(){
+        if (!('wakeLock' in navigator) || wl) return;
+        try {
+            wl = await navigator.wakeLock.request('screen');
+            wl.addEventListener('release', () => { wl = null; });
+        } catch(_) {}
+    }
+    window.addEventListener('pointerdown', lock, { passive: true });
+    window.addEventListener('touchstart', lock, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') lock();
+    });
+})();
+</script>
+
 </body>
 </html>

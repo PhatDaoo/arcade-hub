@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>BOMB TAG | Phone Controller</title>
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --bg-cabinet: #1e222b;
+            --bg-panel: #272c38;
+            --bg-card: #303746;
+            --bg-input: #1b1f28;
+            --ink-outline: #11141b;
+            --text-main: #f4f6fa;
+            --text-dim: #9aa4b8;
+            --accent-primary: #f59e0b;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-blue: #0ea5e9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            touch-action: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-cabinet);
+            color: var(--text-main);
+            font-family: Arial, Helvetica, sans-serif;
+            font-weight: 700;
+            overflow: hidden;
+            transition: background-color 0.16s ease;
+        }
+
+        /* BOMB HOLDER RED ALERT THEME */
+        body.has-bomb {
+            background: #7f1d1d;
+            box-shadow: inset 0 0 0 8px var(--accent-red);
+        }
+
+        body.urgent-bomb {
+            animation: urgentPulse 0.34s infinite alternate;
+        }
+
+        @keyframes urgentPulse {
+            from {
+                background: #7f1d1d;
+                box-shadow: inset 0 0 0 10px var(--accent-red);
+            }
+            to {
+                background: #b91c1c;
+                box-shadow: inset 0 0 0 16px #fef08a;
+            }
+        }
+
+        body.is-dead {
+            background: #171a21;
+        }
+
+        .ui-icon {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        /* LANG SWITCH */
+        .lang-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: var(--bg-input);
+            border: 2.5px solid var(--ink-outline);
+            border-radius: 99px;
+            box-shadow: 0 3px 0 var(--ink-outline);
+            padding: 4px 10px;
+            cursor: pointer;
+        }
+        .lang-switch input { display: none; }
+        .lang-code { font-size: 11px; font-weight: 700; color: var(--text-dim); }
+        .lang-switch[data-lang="vi"] .lang-code-vi,
+        .lang-switch[data-lang="en"] .lang-code-en { color: var(--accent-primary); }
+        .lang-track {
+            position: relative;
+            width: 36px;
+            height: 18px;
+            background: var(--bg-card);
+            border: 2px solid var(--ink-outline);
+            border-radius: 99px;
+        }
+        .lang-thumb {
+            position: absolute;
+            top: 1px;
+            left: 1px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            border: 1.5px solid var(--ink-outline);
+            transition: transform 0.18s ease;
+        }
+        .lang-switch[data-lang="en"] .lang-thumb {
+            transform: translateX(18px);
+            background: var(--accent-blue);
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* SLOT SELECTION SCREEN */
+        .slot-screen {
+            padding: 18px;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            overflow-y: auto;
+        }
+
+        .slot-header {
+            width: 100%;
+            max-width: 460px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand-mini {
+            font-size: 24px;
+            letter-spacing: 1.5px;
+        }
+        .brand-mini span { color: var(--accent-red); }
+
+        .conn-banner {
+            width: 100%;
+            max-width: 460px;
+            background: var(--bg-panel);
+            border: 2.5px solid var(--ink-outline);
+            box-shadow: 0 4px 0 var(--ink-outline);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: #fcd34d;
+            text-align: center;
+        }
+        .conn-banner.ok { color: #4ade80; }
+        .conn-banner.err { color: #fca5a5; background: #451a1a; }
+
+        .slot-pick-title {
+            font-size: 14px;
+            color: var(--text-dim);
+            letter-spacing: 0.8px;
+        }
+
+        .slots-grid {
+            width: 100%;
+            max-width: 460px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .slot-btn {
+            background: var(--bg-card);
+            border: 3px solid var(--ink-outline);
+            border-top-width: 7px;
+            box-shadow: 0 5px 0 var(--ink-outline);
+            border-radius: 14px;
+            padding: 14px 12px;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: transform 0.08s;
+        }
+        .slot-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--ink-outline);
+        }
+        .slot-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        .slot-btn-num {
+            font-size: 22px;
+        }
+        .slot-btn-name {
+            font-size: 12px;
+            color: var(--text-dim);
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .slot-btn-status {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 99px;
+            border: 1.5px solid var(--ink-outline);
+            background: var(--accent-green);
+            color: var(--ink-outline);
+        }
+        .slot-btn:disabled .slot-btn-status {
+            background: #4b5568;
+            color: #ffffff;
+        }
+
+        /* CONTROLLER PAD SCREEN */
+        .pad-screen {
+            padding: 12px 16px 16px;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .pad-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg-panel);
+            border: 2.5px solid var(--ink-outline);
+            box-shadow: 0 4px 0 var(--ink-outline);
+            border-radius: 12px;
+            padding: 8px 12px;
+        }
+
+        .pad-player-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .pad-color-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid var(--ink-outline);
+            flex-shrink: 0;
+        }
+
+        .pad-player-name {
+            font-size: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pad-score-pill {
+            background: var(--bg-input);
+            border: 2px solid var(--ink-outline);
+            padding: 3px 9px;
+            border-radius: 7px;
+            font-size: 12px;
+            color: var(--accent-primary);
+            white-space: nowrap;
+        }
+
+        .pad-switch-btn {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 2px solid var(--ink-outline);
+            box-shadow: 0 2px 0 var(--ink-outline);
+            border-radius: 7px;
+            padding: 5px 10px;
+            min-width: 82px;
+            white-space: nowrap;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .status-strip {
+            text-align: center;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 2.5px solid var(--ink-outline);
+            background: var(--bg-card);
+            font-size: 15px;
+            letter-spacing: 0.8px;
+            color: #4ade80;
+        }
+        body.has-bomb .status-strip {
+            background: var(--accent-red);
+            color: #ffffff;
+        }
+        body.urgent-bomb .status-strip {
+            background: #fef08a;
+            color: var(--ink-outline);
+        }
+        body.is-dead .status-strip {
+            background: #374151;
+            color: #9ca3af;
+        }
+
+        /* MAIN CONTROLS AREA */
+        .controls-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            gap: 18px;
+            min-height: 0;
+        }
+
+        @media (orientation: portrait) {
+            .controls-area {
+                flex-direction: column;
+                justify-content: space-evenly;
+            }
+        }
+
+        /* 360° JOYSTICK */
+        .joy-zone {
+            position: relative;
+            width: 196px;
+            height: 196px;
+            border-radius: 50%;
+            background: var(--bg-panel);
+            border: 4px solid var(--ink-outline);
+            box-shadow: 0 6px 0 var(--ink-outline), inset 0 6px 0 rgba(0, 0, 0, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .joy-crosshair {
+            position: absolute;
+            inset: 18px;
+            border-radius: 50%;
+            border: 2px dashed rgba(255, 255, 255, 0.14);
+            pointer-events: none;
+        }
+
+        .joy-knob {
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            border: 4px solid var(--ink-outline);
+            box-shadow: 0 5px 0 var(--ink-outline);
+            pointer-events: none;
+            transform: translate(0px, 0px);
+            transition: transform 0.04s linear;
+        }
+
+        body.has-bomb .joy-knob {
+            background: var(--accent-primary);
+        }
+
+        /* LARGE TACTILE DASH BUTTON */
+        .dash-wrap {
+            position: relative;
+            width: 176px;
+            height: 176px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .dash-btn {
+            position: relative;
+            width: 162px;
+            height: 162px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            color: var(--ink-outline);
+            border: 4px solid var(--ink-outline);
+            box-shadow: 0 8px 0 #b45309, 0 10px 0 var(--ink-outline);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.06s, box-shadow 0.06s;
+        }
+
+        .dash-btn.pressed {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #b45309, 0 4px 0 var(--ink-outline);
+        }
+
+        .dash-btn.cooling {
+            background: #475569;
+            color: #cbd5e1;
+            box-shadow: 0 6px 0 #1e293b, 0 8px 0 var(--ink-outline);
+        }
+
+        .dash-cd-fill {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 0%;
+            background: rgba(17, 20, 27, 0.45);
+            pointer-events: none;
+        }
+
+        .dash-sub {
+            font-size: 11px;
+            letter-spacing: 0.6px;
+            opacity: 0.85;
+            position: relative;
+            z-index: 2;
+        }
+        .dash-label {
+            position: relative;
+            z-index: 2;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SCREEN 1: SLOT PICKER -->
+    <section id="slot-screen" class="screen slot-screen active">
+        <div class="slot-header">
+            <div class="brand-mini">BOMB <span>TAG</span></div>
+            <label class="lang-switch" data-lang="en" aria-label="Language switch">
+                <input type="checkbox" checked />
+                <span class="lang-code lang-code-vi">VI</span>
+                <span class="lang-track"><span class="lang-thumb"></span></span>
+                <span class="lang-code lang-code-en">EN</span>
+            </label>
+        </div>
+
+        <div id="conn-banner" class="conn-banner" data-i18n="ctrlConnecting">Connecting to Host screen...</div>
+        <div class="slot-pick-title" data-i18n="ctrlChooseSlot">CHOOSE YOUR SLOT (1–6)</div>
+        <div id="slots-grid" class="slots-grid"></div>
+    </section>
+
+    <!-- SCREEN 2: 360° JOYSTICK + DASH PAD -->
+    <section id="pad-screen" class="screen pad-screen">
+        <div class="pad-top-bar">
+            <div class="pad-player-info">
+                <span id="pad-color-dot" class="pad-color-dot"></span>
+                <span id="pad-player-name" class="pad-player-name">Player 1</span>
+                <span id="pad-score-pill" class="pad-score-pill">0 PTS</span>
+            </div>
+            <button id="btn-switch-slot" class="pad-switch-btn" type="button" data-i18n="ctrlSwitchSlot">Switch Slot</button>
+        </div>
+
+        <div id="status-strip" class="status-strip">SAFE</div>
+
+        <div class="controls-area">
+            <div id="joy-zone" class="joy-zone" aria-label="360 Joystick">
+                <div class="joy-crosshair"></div>
+                <div id="joy-knob" class="joy-knob"></div>
+            </div>
+
+            <div class="dash-wrap">
+                <button id="dash-btn" class="dash-btn" type="button">
+                    <div id="dash-cd-fill" class="dash-cd-fill"></div>
+                    <span class="dash-label" data-i18n="ctrlDash">DASH</span>
+                    <span id="dash-sub" class="dash-sub"></span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script type="module">
+        import { initLangSwitches, setLang, onLangChange, t } from './js/i18n.js';
+
+        const LOCAL_CHANNEL_NAME = 'bomb-tag-local';
+        const DEFAULT_COLORS = ['#0ea5e9', '#ef4444', '#22c55e', '#f59e0b', '#8b5cf6', '#ec4899'];
+
+        const params = new URLSearchParams(window.location.search);
+        const hostId = params.get('host');
+        const forceLocal = params.get('local') === '1';
+
+        const slotScreen = document.getElementById('slot-screen');
+        const padScreen = document.getElementById('pad-screen');
+        const connBanner = document.getElementById('conn-banner');
+        const slotsGrid = document.getElementById('slots-grid');
+
+        const padColorDot = document.getElementById('pad-color-dot');
+        const padPlayerName = document.getElementById('pad-player-name');
+        const padScorePill = document.getElementById('pad-score-pill');
+        const statusStrip = document.getElementById('status-strip');
+        const btnSwitchSlot = document.getElementById('btn-switch-slot');
+
+        const joyZone = document.getElementById('joy-zone');
+        const joyKnob = document.getElementById('joy-knob');
+        const dashBtn = document.getElementById('dash-btn');
+        const dashCdFill = document.getElementById('dash-cd-fill');
+        const dashSub = document.getElementById('dash-sub');
+
+        let transport = null; // { send(data), mode: 'peer' | 'local' }
+        let peer = null;
+        let conn = null;
+        let bc = null;
+        const localClientId = `ctrl-${Math.random().toString(36).slice(2, 9)}`;
+
+        let mySlot = null;
+        let takenSlots = [];
+        let slotMeta = [];
+        let playerState = {
+            alive: true,
+            hasBomb: false,
+            urgent: false,
+            dashCdPct: 0,
+            score: 0
+        };
+
+        // ==================== TRANSPORT (PeerJS + BroadcastChannel fallback) ====================
+        function sendToHost(payload) {
+            if (transport) transport.send(payload);
+        }
+
+        function startLocalFallback() {
+            if (transport && transport.mode === 'local') return;
+            if (typeof window.BroadcastChannel === 'undefined') {
+                connBanner.className = 'conn-banner err';
+                connBanner.textContent = t('ctrlDisconnected');
+                return;
+            }
+            bc = new window.BroadcastChannel(LOCAL_CHANNEL_NAME);
+            transport = {
+                mode: 'local',
+                send: (payload) => {
+                    try {
+                        bc.postMessage({ from: localClientId, to: 'host', payload });
+                    } catch (_) {}
+                }
+            };
+            bc.onmessage = (ev) => {
+                const msg = ev.data;
+                if (!msg || msg.from !== 'host' || msg.to !== localClientId || !msg.payload) return;
+                handleHostMessage(msg.payload);
+            };
+            connBanner.className = 'conn-banner ok';
+            connBanner.textContent = t('ctrlLocalMode');
+            sendToHost({ type: 'localHello' });
+
+            window.addEventListener('beforeunload', () => {
+                sendToHost({ type: 'localBye' });
+            });
+        }
+
+        function initConnection() {
+            if (forceLocal || !hostId || typeof window.Peer === 'undefined') {
+                startLocalFallback();
+                return;
+            }
+
+            let connectedPeer = false;
+            const fallbackTimer = setTimeout(() => {
+                if (!connectedPeer) startLocalFallback();
+            }, 3500);
+
+            try {
+                peer = new window.Peer();
+                peer.on('open', () => {
+                    conn = peer.connect(hostId, { reliable: true });
+                    conn.on('open', () => {
+                        connectedPeer = true;
+                        clearTimeout(fallbackTimer);
+                        transport = {
+                            mode: 'peer',
+                            send: (payload) => {
+                                if (conn && conn.open) conn.send(payload);
+                            }
+                        };
+                        connBanner.className = 'conn-banner ok';
+                        connBanner.textContent = t('ctrlConnected');
+                    });
+
+                    conn.on('data', (data) => handleHostMessage(data));
+                    conn.on('close', () => {
+                        connBanner.className = 'conn-banner err';
+                        connBanner.textContent = t('ctrlDisconnected');
+                    });
+                    conn.on('error', () => {
+                        if (!connectedPeer) startLocalFallback();
+                    });
+                });
+
+                peer.on('error', () => {
+                    if (!connectedPeer) startLocalFallback();
+                });
+            } catch (_) {
+                startLocalFallback();
+            }
+        }
+
+        // ==================== MESSAGE HANDLER ====================
+        function handleHostMessage(data) {
+            if (!data || typeof data !== 'object') return;
+
+            if (data.lang === 'vi' || data.lang === 'en') {
+                setLang(data.lang, true);
+            }
+
+            if (data.type === 'playersUpdate') {
+                takenSlots = Array.isArray(data.taken) ? data.taken : [];
+                slotMeta = Array.isArray(data.meta) ? data.meta : [];
+                renderSlotPicker();
+                if (mySlot) {
+                    const meta = slotMeta.find((m) => m.slot === mySlot);
+                    if (meta) {
+                        padPlayerName.textContent = meta.name;
+                        padColorDot.style.background = meta.color;
+                    }
+                }
+            } else if (data.type === 'requestPlayerResponse') {
+                if (data.success) {
+                    mySlot = data.slot;
+                    padPlayerName.textContent = data.name || `Player ${mySlot}`;
+                    padColorDot.style.background = data.color || DEFAULT_COLORS[mySlot - 1];
+                    slotScreen.classList.remove('active');
+                    padScreen.classList.add('active');
+                    updatePadVisuals();
+                } else {
+                    connBanner.className = 'conn-banner err';
+                    connBanner.textContent = data.message || 'Slot unavailable';
+                }
+            } else if (data.type === 'slotKicked') {
+                mySlot = null;
+                resetBodyAlert();
+                padScreen.classList.remove('active');
+                slotScreen.classList.add('active');
+                connBanner.className = 'conn-banner err';
+                connBanner.textContent = t('ctrlKicked');
+            } else if (data.type === 'playerState') {
+                playerState = {
+                    alive: Boolean(data.alive),
+                    hasBomb: Boolean(data.hasBomb),
+                    urgent: Boolean(data.urgent),
+                    dashCdPct: Number(data.dashCdPct || 0),
+                    score: Number(data.score || 0)
+                };
+                updatePadVisuals();
+            } else if (data.type === 'haptic') {
+                if (navigator.vibrate && data.pattern) {
+                    try {
+                        navigator.vibrate(data.pattern);
+                    } catch (_) {}
+                }
+            }
+        }
+
+        // ==================== UI RENDERING ====================
+        function renderSlotPicker() {
+            slotsGrid.innerHTML = '';
+            for (let i = 1; i <= 6; i++) {
+                const meta = slotMeta.find((m) => m.slot === i);
+                const color = meta?.color || DEFAULT_COLORS[i - 1];
+                const name = meta?.name || `Player ${i}`;
+                const isTaken = takenSlots.includes(i) && mySlot !== i;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'slot-btn';
+                btn.style.borderTopColor = color;
+                btn.disabled = isTaken;
+                btn.innerHTML = `
+                    <span class="slot-btn-num">P${i}</span>
+                    <span class="slot-btn-name">${name}</span>
+                    <span class="slot-btn-status">${isTaken ? t('ctrlTaken') : t('ctrlFree')}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    sendToHost({ type: 'requestPlayer', slot: i });
+                });
+                slotsGrid.appendChild(btn);
+            }
+        }
+
+        function resetBodyAlert() {
+            document.body.classList.remove('has-bomb', 'urgent-bomb', 'is-dead');
+        }
+
+        function updatePadVisuals() {
+            padScorePill.textContent = t('ctrlScore', { n: playerState.score });
+
+            resetBodyAlert();
+            if (!playerState.alive) {
+                document.body.classList.add('is-dead');
+                statusStrip.textContent = t('ctrlOut');
+            } else if (playerState.hasBomb && playerState.urgent) {
+                document.body.classList.add('has-bomb', 'urgent-bomb');
+                statusStrip.textContent = t('ctrlUrgent');
+            } else if (playerState.hasBomb) {
+                document.body.classList.add('has-bomb');
+                statusStrip.textContent = t('ctrlHasBomb');
+            } else {
+                statusStrip.textContent = t('ctrlAlive');
+            }
+
+            const pct = Math.max(0, Math.min(1, playerState.dashCdPct));
+            dashCdFill.style.height = `${Math.round(pct * 100)}%`;
+            dashBtn.classList.toggle('cooling', pct > 0.01);
+            dashSub.textContent = pct > 0.01 ? t('ctrlDashCd') : '';
+        }
+
+        btnSwitchSlot.addEventListener('click', () => {
+            sendToHost({ type: 'joystickVector', vx: 0, vy: 0 });
+            sendToHost({ type: 'action', btn: 'dash', pressed: false });
+            sendToHost({ type: 'leaveSlot' });
+            mySlot = null;
+            resetBodyAlert();
+            padScreen.classList.remove('active');
+            slotScreen.classList.add('active');
+        });
+
+        // ==================== 360° JOYSTICK POINTER HANDLING ====================
+        let joyPointerId = null;
+        let lastSentVx = 0;
+        let lastSentVy = 0;
+
+        function updateJoystickFromPoint(clientX, clientY) {
+            const rect = joyZone.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const maxR = rect.width * 0.34;
+
+            let dx = clientX - cx;
+            let dy = clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxR) {
+                dx = (dx / dist) * maxR;
+                dy = (dy / dist) * maxR;
+            }
+
+            joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+
+            let vx = dx / maxR;
+            let vy = dy / maxR;
+            if (Math.hypot(vx, vy) < 0.12) {
+                vx = 0;
+                vy = 0;
+            }
+
+            if (Math.abs(vx - lastSentVx) > 0.02 || Math.abs(vy - lastSentVy) > 0.02) {
+                lastSentVx = vx;
+                lastSentVy = vy;
+                sendToHost({ type: 'joystickVector', vx: Number(vx.toFixed(3)), vy: Number(vy.toFixed(3)) });
+            }
+        }
+
+        function releaseJoystick() {
+            joyPointerId = null;
+            joyKnob.style.transform = 'translate(0px, 0px)';
+            if (lastSentVx !== 0 || lastSentVy !== 0) {
+                lastSentVx = 0;
+                lastSentVy = 0;
+                sendToHost({ type: 'joystickVector', vx: 0, vy: 0 });
+            }
+        }
+
+        joyZone.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            joyPointerId = e.pointerId;
+            joyZone.setPointerCapture(e.pointerId);
+            updateJoystickFromPoint(e.clientX, e.clientY);
+        });
+
+        joyZone.addEventListener('pointermove', (e) => {
+            if (e.pointerId !== joyPointerId) return;
+            e.preventDefault();
+            updateJoystickFromPoint(e.clientX, e.clientY);
+        });
+
+        joyZone.addEventListener('pointerup', (e) => {
+            if (e.pointerId !== joyPointerId) return;
+            releaseJoystick();
+        });
+        joyZone.addEventListener('pointercancel', (e) => {
+            if (e.pointerId !== joyPointerId) return;
+            releaseJoystick();
+        });
+
+        // ==================== DASH BUTTON ====================
+        let dashPointerId = null;
+
+        dashBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            dashPointerId = e.pointerId;
+            dashBtn.setPointerCapture(e.pointerId);
+            dashBtn.classList.add('pressed');
+            sendToHost({ type: 'action', btn: 'dash', pressed: true });
+            if (navigator.vibrate) {
+                try { navigator.vibrate(25); } catch (_) {}
+            }
+        });
+
+        const releaseDash = (e) => {
+            if (dashPointerId !== null && e.pointerId !== dashPointerId) return;
+            dashPointerId = null;
+            dashBtn.classList.remove('pressed');
+            sendToHost({ type: 'action', btn: 'dash', pressed: false });
+        };
+
+        dashBtn.addEventListener('pointerup', releaseDash);
+        dashBtn.addEventListener('pointercancel', releaseDash);
+
+        onLangChange(() => {
+            renderSlotPicker();
+            if (mySlot) updatePadVisuals();
+        });
+
+        // ==================== BOOT ====================
+        initLangSwitches();
+        renderSlotPicker();
+        initConnection();
+    </script>
+
+<script>
+(function(){
+    let wl = null;
+    async function lock(){
+        if (!('wakeLock' in navigator) || wl) return;
+        try {
+            wl = await navigator.wakeLock.request('screen');
+            wl.addEventListener('release', () => { wl = null; });
+        } catch(_) {}
+    }
+    window.addEventListener('pointerdown', lock, { passive: true });
+    window.addEventListener('touchstart', lock, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') lock();
+    });
+})();
+</script>
+
+</body>
+</html>
