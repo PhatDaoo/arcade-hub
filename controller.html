@@ -286,6 +286,31 @@
             cursor: pointer;
         }
 
+        .guest-wait-card {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: var(--bg-panel);
+            border: 2.5px solid var(--ink);
+            border-radius: 14px;
+            box-shadow: 0 5px 0 var(--ink);
+            padding: 22px 18px;
+            text-align: center;
+        }
+        .guest-wait-card.show { display: flex; }
+        .guest-wait-title { font-size: 16px; font-weight: 700; color: var(--amber); text-transform: uppercase; }
+        .guest-wait-sub { font-size: 13px; font-weight: 700; color: var(--text-dim); line-height: 1.45; }
+        .remote-pad-area.hidden { display: none; }
+        .mini-tool-btn.hidden { display: none; }
+        .mini-tool-btn.confirm-armed {
+            background: var(--red);
+            color: #ffffff;
+            border-color: #ffffff;
+        }
+
         @media (max-height: 520px) {
             .dpad-grid {
                 grid-template-columns: repeat(3, 58px);
@@ -318,7 +343,7 @@
             <span id="focused-players" class="focused-players">2–8P</span>
         </div>
 
-        <div class="remote-pad-area">
+        <div id="remote-pad-area" class="remote-pad-area">
             <div class="dpad-grid">
                 <div></div>
                 <button type="button" class="pad-btn" data-nav="up" aria-label="Up">
@@ -347,6 +372,18 @@
                 </svg>
                 <span>MỞ GAME NÀY</span>
             </button>
+        </div>
+
+        <div id="guest-wait-card" class="guest-wait-card">
+            <svg class="ui-icon" viewBox="0 0 24 24" style="width:36px;height:36px;color:#f59e0b;">
+                <rect x="2" y="6" width="20" height="12" rx="3"></rect>
+                <line x1="6" y1="12" x2="10" y2="12"></line>
+                <line x1="8" y1="10" x2="8" y2="14"></line>
+                <circle cx="15.5" cy="11" r="1"></circle>
+                <circle cx="18" cy="13" r="1"></circle>
+            </svg>
+            <div id="guest-wait-title" class="guest-wait-title">ĐANG CHỜ CHỦ PHÒNG CHỌN GAME</div>
+            <div id="guest-wait-sub" class="guest-wait-sub">Chủ phòng (VIP) đang chọn game trên TV. Khi game mở, tay cầm của bạn sẽ tự động sẵn sàng!</div>
         </div>
 
         <div class="remote-footer">
@@ -445,7 +482,11 @@
                 namePh: 'Tên của bạn (hiển thị trên Hub)...',
                 focusedLabel: 'Đang chọn trên TV',
                 playBtn: 'MỞ GAME NÀY',
-                footer: 'Giữ trang này mở — tay cầm sẽ tự động chuyển theo từng game!'
+                footer: 'Giữ trang này mở — tay cầm sẽ tự động chuyển theo từng game!',
+                vipTitle: 'Arcade Hub Remote (VIP)',
+                guestTitle: 'Arcade Hub (Thành viên)',
+                waitTitle: 'ĐANG CHỜ CHỦ PHÒNG CHỌN GAME',
+                waitSub: (name) => `${name || 'Chủ phòng (VIP)'} đang chọn game trên TV. Khi game mở, tay cầm của bạn sẽ tự động sẵn sàng!`
             },
             en: {
                 connecting: 'Connecting...',
@@ -458,10 +499,33 @@
                 namePh: 'Your name (shown on Hub)...',
                 focusedLabel: 'Selected on TV',
                 playBtn: 'LAUNCH GAME',
-                footer: 'Keep this page open — your controller switches automatically!'
+                footer: 'Keep this page open — your controller switches automatically!',
+                vipTitle: 'Arcade Hub Remote (VIP)',
+                guestTitle: 'Arcade Hub (Player)',
+                waitTitle: 'WAITING FOR ROOM LEADER',
+                waitSub: (name) => `${name || 'The VIP leader'} is picking a game on the TV. Your controller will switch automatically!`
             }
         };
+        const remotePadArea = document.getElementById('remote-pad-area');
+        const guestWaitCard = document.getElementById('guest-wait-card');
+        const guestWaitTitle = document.getElementById('guest-wait-title');
+        const guestWaitSub = document.getElementById('guest-wait-sub');
+        const remoteTitleEl = document.querySelector('.remote-title');
+        const btnRemoteExit = document.getElementById('btn-remote-exit');
+        let isLeader = false;
+        let currentLeaderName = '';
         let hubLang = localStorage.getItem('arcadeHubLang') === 'en' ? 'en' : 'vi';
+
+        function applyLeaderUI() {
+            const d = CTRL_I18N[hubLang];
+            if (remotePadArea) remotePadArea.classList.toggle('hidden', !isLeader);
+            if (guestWaitCard) guestWaitCard.classList.toggle('show', !isLeader);
+            if (btnRemoteExit) btnRemoteExit.classList.toggle('hidden', !isLeader);
+            if (remoteTitleEl) remoteTitleEl.textContent = isLeader ? d.vipTitle : d.guestTitle;
+            if (guestWaitTitle) guestWaitTitle.textContent = d.waitTitle;
+            if (guestWaitSub) guestWaitSub.textContent = d.waitSub(currentLeaderName);
+        }
+
         function applyCtrlLang(lang) {
             hubLang = lang === 'en' ? 'en' : 'vi';
             try { localStorage.setItem('arcadeHubLang', hubLang); } catch (_) {}
@@ -473,13 +537,17 @@
             if (pb) pb.textContent = d.playBtn;
             const ft = document.querySelector('.remote-footer');
             if (ft) ft.textContent = d.footer;
+            applyLeaderUI();
         }
         applyCtrlLang(hubLang);
 
         function handleHubMessage(data) {
             if (!data || typeof data !== 'object') return;
             if (data.type === 'HUB_STATE') {
+                if (typeof data.isLeader === 'boolean') isLeader = data.isLeader;
+                if (typeof data.leaderName === 'string') currentLeaderName = data.leaderName;
                 if (data.lang) applyCtrlLang(data.lang);
+                else applyLeaderUI();
                 if (data.focusedGame) {
                     focusedTitle.textContent = data.focusedGame.title;
                     focusedSub.textContent = data.focusedGame.subtitle;
@@ -513,15 +581,49 @@
             sendToHub({ type: 'HUB_HELLO', name: val });
         });
 
-        document.getElementById('btn-reload-pad').addEventListener('click', () => {
-            if (currentControllerUrl) {
-                ctrlIframe.src = currentControllerUrl;
-            }
-        });
+        function bindDoubleTapConfirm(btn, defaultLabel, getConfirmLabel, onConfirm) {
+            let armed = false;
+            let timerId = null;
+            const disarm = () => {
+                armed = false;
+                if (timerId) { clearTimeout(timerId); timerId = null; }
+                btn.classList.remove('confirm-armed');
+                btn.textContent = defaultLabel;
+            };
+            btn.addEventListener('click', () => {
+                if (!armed) {
+                    armed = true;
+                    vibrate(14);
+                    btn.classList.add('confirm-armed');
+                    btn.textContent = getConfirmLabel();
+                    timerId = setTimeout(disarm, 2200);
+                } else {
+                    disarm();
+                    vibrate([20, 20, 30]);
+                    onConfirm();
+                }
+            });
+        }
 
-        document.getElementById('btn-remote-exit').addEventListener('click', () => {
-            sendToHub({ type: 'HUB_NAV', dir: 'back' });
-        });
+        bindDoubleTapConfirm(
+            document.getElementById('btn-reload-pad'),
+            'Reload Pad',
+            () => (hubLang === 'en' ? 'Reload?' : 'Tải lại?'),
+            () => {
+                if (currentControllerUrl) {
+                    ctrlIframe.src = currentControllerUrl;
+                }
+            }
+        );
+
+        bindDoubleTapConfirm(
+            document.getElementById('btn-remote-exit'),
+            'Hub',
+            () => (hubLang === 'en' ? 'Exit?' : 'Về Hub?'),
+            () => {
+                sendToHub({ type: 'HUB_NAV', dir: 'back' });
+            }
+        );
 
         // Connect to Hub
         function connectToHub() {

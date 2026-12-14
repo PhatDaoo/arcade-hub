@@ -259,6 +259,7 @@ html, body {
 .tbtn-green { background: var(--accent-green); color: #052e16; }
 .tbtn-blue { background: var(--accent-blue); color: #082f49; }
 .tbtn-red { background: var(--accent-red); color: #ffffff; }
+.tbtn.confirm-armed { background: var(--accent-red) !important; color: #ffffff !important; }
 .tbtn-sm { padding: 6px 11px; font-size: 12px; }
 
 /* ==================== MAIN HUB BODY ==================== */
@@ -357,6 +358,26 @@ html, body {
     border-radius: 10px;
     font-size: 13px;
     font-weight: 700;
+    transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.phone-chip:hover {
+    background: var(--bg-card);
+}
+
+.phone-chip.is-vip {
+    border-color: var(--accent-primary);
+}
+
+.vip-badge {
+    background: var(--accent-primary);
+    color: var(--ink-outline);
+    border: 1.5px solid var(--ink-outline);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
 }
 
 .phone-chip-left {

@@ -13,6 +13,7 @@ const state = {
     activeGameControllerUrl: null,
     activeGameIsExtra: false,
     hubPeerId: null,
+    leaderPeerId: null,
     phones: new Map(), // peerId -> { id, name, transport, conn }
     bridgePollId: null
 };
@@ -74,14 +75,21 @@ function broadcastHubState() {
     const lang = getHubLang();
     const list = getFilteredGames();
     const focused = list[state.focusedIndex] || list[0] || null;
-    broadcastToPhones({
-        type: 'HUB_STATE',
-        lang,
-        inGame: Boolean(state.activeGame),
-        activeGameTitle: state.activeGame ? state.activeGame.title : null,
-        focusedGame: focused ? { id: focused.id, title: focused.title, subtitle: focused.subtitle[lang] || focused.subtitle.vi, players: focused.players } : null,
-        phoneCount: state.phones.size
-    });
+    const leaderPhone = state.leaderPeerId ? state.phones.get(state.leaderPeerId) : null;
+    const leaderName = leaderPhone ? leaderPhone.name : '';
+
+    for (const phone of state.phones.values()) {
+        sendToPhone(phone, {
+            type: 'HUB_STATE',
+            lang,
+            isLeader: phone.id === state.leaderPeerId,
+            leaderName,
+            inGame: Boolean(state.activeGame),
+            activeGameTitle: state.activeGame ? state.activeGame.title : null,
+            focusedGame: focused ? { id: focused.id, title: focused.title, subtitle: focused.subtitle[lang] || focused.subtitle.vi, players: focused.players } : null,
+            phoneCount: state.phones.size
+        });
+    }
 }
 
 function applyHubLanguage() {
@@ -222,15 +230,25 @@ function renderPhonesList() {
     phonesListEl.innerHTML = '';
     let idx = 1;
     for (const phone of state.phones.values()) {
+        const isLeader = phone.id === state.leaderPeerId;
         const row = document.createElement('div');
-        row.className = 'phone-chip';
+        row.className = `phone-chip ${isLeader ? 'is-vip' : ''}`;
+        row.title = isLeader ? 'Chủ phòng (VIP Remote)' : 'Bấm để chuyển quyền Chủ phòng (VIP)';
+        row.style.cursor = 'pointer';
         row.innerHTML = `
             <div class="phone-chip-left">
                 <span class="phone-dot"></span>
                 <span>${escapeHtml(phone.name || `Điện thoại ${idx}`)}</span>
             </div>
-            <span style="font-size:11px;color:#9aa4b8;">#${idx}</span>
+            ${isLeader ? '<span class="vip-badge">VIP</span>' : `<span style="font-size:11px;color:#9aa4b8;">#${idx}</span>`}
         `;
+        row.addEventListener('click', () => {
+            if (state.leaderPeerId !== phone.id) {
+                state.leaderPeerId = phone.id;
+                renderPhonesList();
+                broadcastHubState();
+            }
+        });
         phonesListEl.appendChild(row);
         idx++;
     }
@@ -365,6 +383,9 @@ function registerPhone(peerId, name, transport, conn = null) {
         conn
     };
     state.phones.set(peerId, phone);
+    if (!state.leaderPeerId || !state.phones.has(state.leaderPeerId)) {
+        state.leaderPeerId = peerId;
+    }
     renderPhonesList();
     broadcastHubState();
 
@@ -381,6 +402,10 @@ function registerPhone(peerId, name, transport, conn = null) {
 
 function unregisterPhone(peerId) {
     if (state.phones.delete(peerId)) {
+        if (state.leaderPeerId === peerId) {
+            const next = state.phones.keys().next();
+            state.leaderPeerId = next.done ? null : next.value;
+        }
         renderPhonesList();
         broadcastHubState();
     }
@@ -396,7 +421,10 @@ function handlePhoneMessage(peerId, data) {
             broadcastHubState();
         }
     } else if (data.type === 'HUB_NAV') {
-        handleHubNavigation(data.dir);
+        // Only the VIP Room Leader can navigate / launch / exit games from phone remote
+        if (peerId === state.leaderPeerId) {
+            handleHubNavigation(data.dir);
+        }
     } else if (data.type === 'HUB_REQUEST_SYNC') {
         const phone = state.phones.get(peerId);
         if (phone && state.activeGame && state.activeGameControllerUrl) {
@@ -490,12 +518,49 @@ function toggleFullscreen() {
     }
 }
 
+function bindDoubleClickGuard(btnId, labelElId, getDefaultLabel, getConfirmLabel, onConfirm) {
+    const btn = document.getElementById(btnId);
+    const labelEl = document.getElementById(labelElId);
+    if (!btn) return;
+    let armed = false;
+    let timerId = null;
+    const disarm = () => {
+        armed = false;
+        if (timerId) { clearTimeout(timerId); timerId = null; }
+        btn.classList.remove('confirm-armed');
+        if (labelEl) labelEl.textContent = getDefaultLabel();
+    };
+    btn.addEventListener('click', () => {
+        if (!armed) {
+            armed = true;
+            btn.classList.add('confirm-armed');
+            if (labelEl) labelEl.textContent = getConfirmLabel();
+            timerId = setTimeout(disarm, 2200);
+        } else {
+            disarm();
+            onConfirm();
+        }
+    });
+}
+
 document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
 document.getElementById('btn-stage-fullscreen').addEventListener('click', toggleFullscreen);
-document.getElementById('btn-back-hub').addEventListener('click', returnToHub);
-document.getElementById('btn-reload-game').addEventListener('click', () => {
-    if (state.activeGame) launchGame(state.activeGame, state.activeGameIsExtra);
-});
+bindDoubleClickGuard(
+    'btn-back-hub',
+    'txt-back-hub',
+    () => ht('backToHub'),
+    () => (getHubLang() === 'en' ? 'Click again?' : 'Nhấn lại?'),
+    returnToHub
+);
+bindDoubleClickGuard(
+    'btn-reload-game',
+    'txt-reload',
+    () => ht('reload'),
+    () => (getHubLang() === 'en' ? 'Reload?' : 'Tải lại?'),
+    () => {
+        if (state.activeGame) launchGame(state.activeGame, state.activeGameIsExtra);
+    }
+);
 
 window.addEventListener('keydown', (e) => {
     if (state.activeGame) return;
