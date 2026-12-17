@@ -1,0 +1,227 @@
+/* ==========================================================================
+   TABLETOP ARCADE — SHADCN/UI + TAILWIND DESIGN SYSTEM
+   Palette: Matte Tabletop (#f2efe6) + Dark Arcade Cabinet (#1e222b)
+   Typography: Arial Bold (max weight 700, 100% Vietnamese diacritics)
+   Rules: Zero Neon Glow, Zero System Emojis, WCAG Focus Rings, Reduced Motion
+   ========================================================================== */
+
+:root {
+    /* shadcn/ui Semantic Tokens mapped to Tabletop Arcade Palette */
+    --background: #1e222b;
+    --background-dark: #151820;
+    --foreground: #f4f6fa;
+    --card: #272c38;
+    --card-foreground: #f4f6fa;
+    --popover: #1b1f28;
+    --popover-foreground: #f4f6fa;
+    --primary: #f59e0b;
+    --primary-foreground: #11141b;
+    --secondary: #303746;
+    --secondary-foreground: #f4f6fa;
+    --muted: #222733;
+    --muted-foreground: #9aa4b8;
+    --accent: #22c55e;
+    --accent-foreground: #052e16;
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+    --info: #0ea5e9;
+    --info-foreground: #082f49;
+    --border: #11141b;
+    --border-subtle: rgba(255, 255, 255, 0.09);
+    --input: #1b1f28;
+    --ring: #f59e0b;
+    --board-surface: #f2efe6;
+    --radius: 0.75rem;
+}
+
+/* ==================== GLOBAL BASE & ACCESSIBILITY ==================== */
+html, body {
+    font-family: Arial, Helvetica, sans-serif !important;
+    background: radial-gradient(circle at 50% 0%, #2a303d 0%, var(--background) 72%) !important;
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+    font-family: Arial, Helvetica, sans-serif !important;
+}
+
+button, a, [role="button"], select, label.lang-switch {
+    cursor: pointer;
+}
+
+/* shadcn/ui Accessible Focus-Visible Rings (Keyboard Navigation) */
+:is(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring) !important;
+    outline-offset: 2px !important;
+}
+
+/* Sleek shadcn-style Scrollbars */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: var(--background-dark);
+}
+::-webkit-scrollbar-thumb {
+    background: var(--secondary);
+    border-radius: 9999px;
+    border: 2px solid var(--background-dark);
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+}
+
+/* Respect Reduced Motion (ui-ux-pro-max Priority 7) */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ==================== SHADCN/UI COMPONENT PRIMITIVES ==================== */
+.ui-icon {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.sh-card {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 5px 0 var(--border);
+}
+
+.sh-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 9999px;
+    border: 1.5px solid var(--border);
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.sh-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.35px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 0 var(--border);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
+}
+.sh-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.sh-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 var(--border);
+}
+.sh-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.sh-btn-primary { background: var(--primary); color: var(--primary-foreground); }
+.sh-btn-accent { background: var(--accent); color: var(--accent-foreground); }
+.sh-btn-info { background: var(--info); color: var(--info-foreground); }
+.sh-btn-destructive { background: var(--destructive); color: var(--destructive-foreground); }
+
+/* ==================== UNIFIED SHADCN/UI POLISH ACROSS ALL 14 GAMES ==================== */
+#lobby, .lobby {
+    background: var(--card) !important;
+    border: 2px solid var(--border) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 5px 0 var(--border), 0 12px 28px rgba(0, 0, 0, 0.35) !important;
+}
+
+.slot-card, .level-card, .lab-card, .victory-box, .modal-card, .card-box {
+    background: var(--card);
+    border: 2px solid var(--border) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 4px 0 var(--border) !important;
+}
+
+.slot-name-input, .opt-select, .match-opt-select, .ctrl-input, .ctrl-select {
+    background: var(--input) !important;
+    color: var(--foreground) !important;
+    border: 2px solid var(--border) !important;
+    border-radius: 9px !important;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25) !important;
+    transition: border-color 0.15s ease !important;
+}
+
+.slot-name-input:focus, .opt-select:focus, .match-opt-select:focus, .ctrl-input:focus, .ctrl-select:focus {
+    border-color: var(--ring) !important;
+}
+
+.btn, .hud-btn, .footer-btn, .tbtn, .top-btn, .ctrl-top-btn {
+    border-radius: 10px !important;
+    border-color: var(--border) !important;
+    font-weight: 700 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 0 var(--border) !important;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease !important;
+}
+
+.btn:active:not(:disabled),
+.hud-btn:active:not(:disabled),
+.footer-btn:active:not(:disabled),
+.tbtn:active:not(:disabled),
+.top-btn:active:not(:disabled) {
+    transform: translateY(2px) !important;
+    box-shadow: 0 1px 0 var(--border) !important;
+}
+
+.game-top-bar, #game-top-bar, .stage-bar, .hub-topbar {
+    background: var(--background-dark) !important;
+    border-bottom: 2px solid var(--border) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.hud-pill, .stage-pill, .status-pill {
+    border: 1.5px solid var(--border) !important;
+    border-radius: 8px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Crisp shadcn/ui Switch styling for VI/EN Toggle */
+.lang-switch {
+    background: var(--input) !important;
+    border: 2px solid var(--border) !important;
+    border-radius: 9999px !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 0 var(--border) !important;
+}
+
+/* Game Stage Canvas Frame */
+.canvas-frame, #game-canvas {
+    border-color: var(--border) !important;
+}
+
+/* Confirm-armed destructive pulse */
+.confirm-armed {
+    background: var(--destructive) !important;
+    color: var(--destructive-foreground) !important;
+}

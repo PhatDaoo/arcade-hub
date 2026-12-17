@@ -4,18 +4,42 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tabletop Arcade Hub — 14 Party Games</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Arial', 'Helvetica', 'sans-serif'] },
+                    colors: {
+                        cabinet: '#1e222b',
+                        cabinetDark: '#151820',
+                        panel: '#272c38',
+                        card: '#303746',
+                        board: '#f2efe6',
+                        ink: '#11141b',
+                        primary: '#f59e0b',
+                        accent: '#22c55e',
+                        destructive: '#ef4444',
+                        info: '#0ea5e9'
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="./hub/shadcn-arcade.css" />
     <link rel="stylesheet" href="./hub/style.css" />
     <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
-<body>
+<body class="bg-cabinet text-[#f4f6fa] font-sans antialiased selection:bg-primary selection:text-ink">
 
-    <!-- SCREEN 1: HUB CATALOG -->
+    <!-- SCREEN 1: SHADCN/UI ARCADE HUB SHELL -->
     <section id="hub-screen" class="screen active">
-        <header class="hub-topbar">
-            <div class="brand-wrap">
-                <div class="brand-badge">
-                    <svg class="ui-icon" viewBox="0 0 24 24" style="width:22px;height:22px;">
+        <header class="hub-topbar sticky top-0 z-30 flex items-center justify-between gap-4 px-5 py-3 bg-cabinetDark border-b-2 border-ink">
+            <!-- Brand -->
+            <div class="brand-wrap flex items-center gap-3 shrink-0">
+                <div class="brand-badge w-10 h-10 rounded-xl bg-primary text-ink border-2 border-ink shadow-[0_3px_0_#11141b] flex items-center justify-center">
+                    <svg class="ui-icon" viewBox="0 0 24 24" style="width:22px;height:22px;" aria-hidden="true">
                         <rect x="2" y="6" width="20" height="12" rx="3"></rect>
                         <line x1="6" y1="12" x2="10" y2="12"></line>
                         <line x1="8" y1="10" x2="8" y2="14"></line>
@@ -23,23 +47,25 @@
                         <circle cx="18" cy="13" r="1"></circle>
                     </svg>
                 </div>
-                <div>
-                    <div class="brand-title">Tabletop Arcade Hub</div>
-                    <div id="brand-sub" class="brand-sub">Quét 1 mã QR — Chơi trọn bộ 8 tựa game màn hình lớn</div>
+                <div class="min-w-0">
+                    <h1 class="brand-title text-lg font-bold tracking-wider uppercase leading-tight text-[#f4f6fa]">Tabletop Arcade Hub</h1>
+                    <p id="brand-sub" class="brand-sub text-xs font-bold text-[#9aa4b8] truncate">Quét 1 mã QR — Chơi trọn bộ 14 tựa game màn hình lớn</p>
                 </div>
             </div>
 
-            <nav id="filter-bar" class="filter-bar" aria-label="Lọc thể loại"></nav>
+            <!-- shadcn/ui Tabs Filter Bar -->
+            <nav id="filter-bar" class="filter-bar inline-flex items-center gap-1.5 p-1 rounded-xl bg-[#1b1f28] border-2 border-ink" role="tablist" aria-label="Lọc thể loại"></nav>
 
-            <div class="topbar-actions">
+            <!-- Right Actions -->
+            <div class="topbar-actions flex items-center gap-2.5 shrink-0">
                 <label id="hub-lang-switch" class="lang-switch" data-lang="vi" title="Đổi ngôn ngữ / Switch Language">
-                    <input id="hub-lang-input" type="checkbox" />
+                    <input id="hub-lang-input" type="checkbox" aria-label="Switch Language" />
                     <span class="lang-code lang-code-vi">VI</span>
                     <span class="lang-track"><span class="lang-thumb"></span></span>
                     <span class="lang-code lang-code-en">EN</span>
                 </label>
-                <button id="btn-fullscreen" class="tbtn tbtn-sm" type="button">
-                    <svg class="ui-icon" viewBox="0 0 24 24">
+                <button id="btn-fullscreen" class="tbtn sh-btn text-xs" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <polyline points="15 3 21 3 21 9"></polyline>
                         <polyline points="9 21 3 21 3 15"></polyline>
                         <line x1="21" y1="3" x2="14" y2="10"></line>
@@ -50,66 +76,68 @@
             </div>
         </header>
 
-        <div class="hub-body">
-            <!-- LEFT: ONE-QR ROOM & CONNECTED PHONES -->
-            <aside class="hub-sidebar">
-                <div class="panel-heading">
-                    <span id="txt-room-title">Phòng Tay Cầm Chung</span>
-                    <span id="phone-count-badge">0 máy</span>
+        <div class="hub-body flex-1 grid grid-cols-[308px_1fr] gap-5 p-5 overflow-hidden min-h-0">
+            <!-- LEFT SIDEBAR: SHADCN ROOM CARD -->
+            <aside class="hub-sidebar sh-card p-4 flex flex-col gap-3.5 overflow-y-auto">
+                <div class="panel-heading flex items-center justify-between pb-2 border-b border-white/10">
+                    <span id="txt-room-title" class="text-xs font-bold uppercase tracking-wider text-primary">Phòng Tay Cầm Chung</span>
+                    <span id="phone-count-badge" class="sh-badge bg-[#1b1f28] text-accent">0 máy</span>
                 </div>
 
-                <div class="qr-card">
-                    <div id="hub-qrcode"></div>
-                    <div id="txt-qr-caption" class="qr-caption">Quét QR 1 Lần Duy Nhất</div>
+                <!-- Matte Board QR Card -->
+                <div class="qr-card rounded-xl bg-board text-ink border-2 border-ink p-3.5 flex flex-col items-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
+                    <div id="hub-qrcode" class="w-[164px] h-[164px] bg-white p-2 rounded-lg border-2 border-ink flex items-center justify-center"></div>
+                    <div id="txt-qr-caption" class="qr-caption text-xs font-bold uppercase tracking-wide text-center">Quét QR 1 Lần Duy Nhất</div>
                 </div>
 
-                <div id="hub-qr-status" class="qr-status">Đang khởi tạo WebRTC Hub...</div>
+                <div id="hub-qr-status" class="qr-status text-xs font-bold text-[#9aa4b8] text-center leading-relaxed">Đang khởi tạo WebRTC Hub...</div>
 
-                <div class="panel-heading">
-                    <span id="txt-connected-heading">Điện thoại trong phòng</span>
+                <div class="panel-heading flex items-center justify-between pt-1">
+                    <span id="txt-connected-heading" class="text-xs font-bold uppercase tracking-wider text-[#9aa4b8]">Điện thoại trong phòng</span>
                 </div>
-                <div id="phones-list" class="phones-list">
+
+                <div id="phones-list" class="phones-list flex flex-col gap-2">
                     <div class="empty-phones-hint">Chưa có điện thoại nào kết nối. Quét mã QR phía trên hoặc mở tab tay cầm để test.</div>
                 </div>
 
-                <div id="txt-remote-tip" class="remote-tip">
-                    <strong>Hub Remote:</strong> Điện thoại có thể dùng phím D-pad và nút PLAY để lướt chọn game trực tiếp trên TV. Khi mở game, mọi tay cầm sẽ tự động chuyển theo game đó.
+                <div id="txt-remote-tip" class="remote-tip mt-auto rounded-xl bg-[#1b1f28] border border-white/10 p-3 text-[11.5px] text-[#9aa4b8] leading-relaxed">
+                    <strong>Hub Remote:</strong> Chủ phòng (VIP) dùng D-pad và nút PLAY để chọn game trực tiếp trên TV. Khi mở game, mọi tay cầm tự động chuyển theo game đó.
                 </div>
             </aside>
 
-            <!-- RIGHT: 8-GAME GRID -->
-            <main class="games-grid-wrap">
-                <div id="games-grid" class="games-grid"></div>
+            <!-- RIGHT: BENTO GRID OF 14 GAMES -->
+            <main class="games-grid-wrap overflow-y-auto pr-1 pb-4">
+                <div id="games-grid" class="games-grid grid gap-4" style="grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));"></div>
             </main>
         </div>
     </section>
 
     <!-- SCREEN 2: ACTIVE GAME STAGE -->
     <section id="stage-screen" class="screen">
-        <header class="stage-bar">
-            <div class="stage-left">
-                <button id="btn-back-hub" class="tbtn tbtn-sm tbtn-primary" type="button">
-                    <svg class="ui-icon" viewBox="0 0 24 24">
+        <header class="stage-bar h-12 px-4 bg-cabinetDark border-b-2 border-ink flex items-center justify-between gap-3 shrink-0 z-20">
+            <div class="stage-left flex items-center gap-2.5">
+                <button id="btn-back-hub" class="tbtn sh-btn sh-btn-primary text-xs min-h-[34px] py-1.5" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <line x1="19" y1="12" x2="5" y2="12"></line>
                         <polyline points="12 19 5 12 12 5"></polyline>
                     </svg>
                     <span id="txt-back-hub">Về Hub</span>
                 </button>
-                <span id="stage-game-name" class="stage-game-name">GAME</span>
-                <span id="stage-bridge-pill" class="stage-pill">Đang đồng bộ tay cầm...</span>
+                <span id="stage-game-name" class="stage-game-name text-sm font-bold tracking-wider uppercase text-[#f4f6fa]">GAME</span>
+                <span id="stage-bridge-pill" class="stage-pill sh-badge bg-panel text-[#9aa4b8]">Đang đồng bộ tay cầm...</span>
             </div>
 
-            <div class="stage-right">
-                <span id="stage-phones-pill" class="stage-pill">0 điện thoại</span>
-                <button id="btn-reload-game" class="tbtn tbtn-sm" type="button">
-                    <svg class="ui-icon" viewBox="0 0 24 24">
+            <div class="stage-right flex items-center gap-2">
+                <span id="stage-phones-pill" class="stage-pill sh-badge bg-panel text-[#f4f6fa]">0 điện thoại</span>
+                <button id="btn-reload-game" class="tbtn sh-btn text-xs min-h-[34px] py-1.5" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <polyline points="1 4 1 10 7 10"></polyline>
                         <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
                     </svg>
                     <span id="txt-reload">Tải lại</span>
                 </button>
-                <button id="btn-stage-fullscreen" class="tbtn tbtn-sm" type="button">
-                    <svg class="ui-icon" viewBox="0 0 24 24">
+                <button id="btn-stage-fullscreen" class="tbtn sh-btn text-xs min-h-[34px] py-1.5" type="button">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <polyline points="15 3 21 3 21 9"></polyline>
                         <polyline points="9 21 3 21 3 15"></polyline>
                         <line x1="21" y1="3" x2="14" y2="10"></line>
@@ -119,7 +147,7 @@
                 </button>
             </div>
         </header>
-        <iframe id="game-iframe" title="Active Game Stage" allow="autoplay; fullscreen"></iframe>
+        <iframe id="game-iframe" class="flex-1 w-full border-none bg-cabinet" title="Active Game Stage" allow="autoplay; fullscreen"></iframe>
     </section>
 
     <script type="module" src="./hub/hub-host.js"></script>
